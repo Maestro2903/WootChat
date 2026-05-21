@@ -1,0 +1,180 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  Megaphone,
+  Users,
+  Clock,
+  FileText,
+  Settings,
+  MessageCircle,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
+import { getHealth } from "@/lib/api";
+
+const navItems = [
+  {
+    label: "Dashboard",
+    href: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "Campaigns",
+    href: "/campaigns",
+    icon: Megaphone,
+  },
+  {
+    label: "Chats",
+    href: "/chats",
+    icon: MessageCircle,
+  },
+  {
+    label: "Leads",
+    href: "/leads",
+    icon: Users,
+  },
+  {
+    label: "Queue",
+    href: "/queue",
+    icon: Clock,
+  },
+  {
+    label: "Templates",
+    href: "/templates",
+    icon: FileText,
+  },
+  {
+    label: "Settings",
+    href: "/settings",
+    icon: Settings,
+  },
+];
+
+export default function Sidebar() {
+  const pathname = usePathname();
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [health, setHealth] = useState<{ connected: boolean; loading: boolean }>({
+    connected: false,
+    loading: true,
+  });
+
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const res = await getHealth();
+        setHealth({ connected: res.data?.evolution?.connected ?? false, loading: false });
+      } catch {
+        setHealth({ connected: false, loading: false });
+      }
+    };
+    checkHealth();
+    const interval = setInterval(checkHealth, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <aside
+      className={`${
+        isCollapsed ? "w-[72px]" : "w-64"
+      } h-full bg-white rounded-2xl border border-[#e5e3df] flex flex-col overflow-hidden shadow-sm shrink-0 transition-all duration-300 ease-in-out relative group`}
+      aria-label="Main navigation"
+    >
+      {/* Logo */}
+      <div className={`px-5 py-5 flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between"}`}>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 cursor-pointer"
+            style={{ background: "linear-gradient(135deg, #f05a3b 0%, #e04428 100%)" }}
+            aria-hidden="true"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+          >
+            <MessageCircle size={16} className="text-white" strokeWidth={2.5} />
+          </div>
+          {!isCollapsed && (
+            <div className="transition-opacity duration-300">
+              <p className="text-sm font-semibold text-[#191919] leading-tight whitespace-nowrap">Outreach</p>
+              <p className="text-[10px] text-[#6b6b6b] font-medium whitespace-nowrap">WhatsApp CRM</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className={`flex-1 py-4 space-y-1 ${isCollapsed ? "px-2" : "px-3"}`} aria-label="Sidebar navigation">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex items-center rounded-xl transition-all duration-200 ${
+                isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
+              } ${
+                isActive
+                  ? "bg-[#f1f0ee] text-[#191919] font-semibold"
+                  : "text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] font-medium"
+              }`}
+              title={isCollapsed ? item.label : undefined}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <Icon
+                size={18}
+                strokeWidth={isActive ? 2.5 : 2}
+                className="flex-shrink-0"
+              />
+              {!isCollapsed && (
+                <span className="text-[13px] whitespace-nowrap transition-opacity duration-300">{item.label}</span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Bottom Status & Toggle */}
+      <div className={`py-4 space-y-1 ${isCollapsed ? "px-2" : "px-3"}`}>
+        {/* Toggle Button */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className={`flex items-center rounded-xl w-full transition-all duration-200 text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        >
+          {isCollapsed ? <PanelLeftOpen size={18} className="flex-shrink-0" /> : <PanelLeftClose size={18} className="flex-shrink-0" />}
+          {!isCollapsed && (
+             <span className="text-[13px] font-medium whitespace-nowrap transition-opacity duration-300">Collapse</span>
+          )}
+        </button>
+
+        {/* WhatsApp connection */}
+        <div className={`flex items-center rounded-xl transition-all duration-200 ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2"}`}>
+          {health.loading ? (
+            <Loader2 size={16} className="text-[#6b6b6b] animate-spin flex-shrink-0" title="Checking WhatsApp Status..." />
+          ) : health.connected ? (
+            <CheckCircle2 size={16} className="text-[#16a34a] flex-shrink-0" title="WhatsApp Connected" />
+          ) : (
+            <XCircle size={16} className="text-red-500 flex-shrink-0" title="WhatsApp Offline" />
+          )}
+          {!isCollapsed && (
+            <div className="transition-opacity duration-300">
+              <p className="text-[11px] font-medium text-[#191919] leading-tight whitespace-nowrap">
+                {health.loading ? "Checking..." : health.connected ? "WhatsApp Connected" : "WhatsApp Offline"}
+              </p>
+              <p className="text-[10px] text-[#6b6b6b] whitespace-nowrap">Evolution API</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+}

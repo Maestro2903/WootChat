@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Campaign {
+  id              String   @id @default(uuid())
+  name            String
+  status          String   @default("draft")
+  messageTemplate String   @map("message_template")
+  mediaUrl        String?  @map("media_url")
+  mediaType       String?  @map("media_type")
+  dailyLimit      Int      @default(30) @map("daily_limit")
+  minDelay        Int      @default(45) @map("min_delay")
+  maxDelay        Int      @default(180) @map("max_delay")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  leads Lead[]
+  steps CampaignStep[]
+
+  @@map("campaigns")
+}
+
+model CampaignStep {
+  id              String   @id @default(uuid())
+  campaignId      String   @map("campaign_id")
+  stepNumber      Int      @map("step_number")
+  messageTemplate String   @map("message_template")
+  mediaUrl        String?  @map("media_url")
+  mediaType       String?  @map("media_type")
+  delayHours      Float    @default(24) @map("delay_hours")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, stepNumber])
+  @@index([campaignId])
+  @@map("campaign_steps")
+}
+
+model Lead {
+  id                String    @id @default(uuid())
+  campaignId        String    @map("campaign_id")
+  businessName      String    @map("business_name")
+  phoneNumber       String    @map("phone_number")
+  status            String    @default("pending")
+  lastSentAt        DateTime? @map("last_sent_at")
+  errorMessage      String?   @map("error_message")
+  currentStepNumber Int       @default(0) @map("current_step_number")
+  repliedAt         DateTime? @map("replied_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  messageLogs MessageLog[]
+
+  @@unique([campaignId, phoneNumber])
+  @@index([campaignId, status])
+  @@map("leads")
+}
+
+model MessageLog {
+  id       String   @id @default(uuid())
+  leadId   String   @map("lead_id")
+  message  String
+  status   String
+  sentAt   DateTime @default(now()) @map("sent_at")
+  response String?
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("message_logs")
+}
+
+model Template {
+  id        String   @id @default(uuid())
+  name      String
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("templates")
+}
