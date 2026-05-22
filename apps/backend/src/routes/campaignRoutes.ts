@@ -42,7 +42,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
 // GET /api/campaigns/:id — Get campaign detail
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const campaign = await campaignService.getCampaignById(req.params.id);
+    const campaign = await campaignService.getCampaignById(req.params.id as string);
     res.json({ success: true, data: campaign });
   } catch (err) {
     next(err);
@@ -52,7 +52,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
 // PATCH /api/campaigns/:id — Update campaign fields
 router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const campaign = await campaignService.updateCampaign(req.params.id, req.body);
+    const campaign = await campaignService.updateCampaign(req.params.id as string, req.body);
     res.json({ success: true, data: campaign });
   } catch (err) {
     next(err);
@@ -62,7 +62,7 @@ router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => 
 // POST /api/campaigns/:id/start — Start a campaign
 router.post('/:id/start', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await campaignService.startCampaign(req.params.id);
+    const result = await campaignService.startCampaign(req.params.id as string);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -72,7 +72,7 @@ router.post('/:id/start', async (req: Request, res: Response, next: NextFunction
 // POST /api/campaigns/:id/pause — Pause a campaign
 router.post('/:id/pause', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await campaignService.pauseCampaign(req.params.id);
+    const result = await campaignService.pauseCampaign(req.params.id as string);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -82,7 +82,17 @@ router.post('/:id/pause', async (req: Request, res: Response, next: NextFunction
 // POST /api/campaigns/:id/resume — Resume a campaign
 router.post('/:id/resume', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await campaignService.resumeCampaign(req.params.id);
+    const result = await campaignService.resumeCampaign(req.params.id as string);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/campaigns/:id/reset — Reset a campaign
+router.post('/:id/reset', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await campaignService.resetCampaign(req.params.id as string);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
@@ -92,7 +102,7 @@ router.post('/:id/resume', async (req: Request, res: Response, next: NextFunctio
 // DELETE /api/campaigns/:id — Delete a campaign
 router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await campaignService.deleteCampaign(req.params.id);
+    const result = await campaignService.deleteCampaign(req.params.id as string);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);

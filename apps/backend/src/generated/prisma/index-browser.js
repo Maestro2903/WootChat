@@ -134,6 +134,18 @@ exports.Prisma.CampaignScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.CampaignStepScalarFieldEnum = {
+  id: 'id',
+  campaignId: 'campaignId',
+  stepNumber: 'stepNumber',
+  messageTemplate: 'messageTemplate',
+  mediaUrl: 'mediaUrl',
+  mediaType: 'mediaType',
+  delayHours: 'delayHours',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.LeadScalarFieldEnum = {
   id: 'id',
   campaignId: 'campaignId',
@@ -142,6 +154,8 @@ exports.Prisma.LeadScalarFieldEnum = {
   status: 'status',
   lastSentAt: 'lastSentAt',
   errorMessage: 'errorMessage',
+  currentStepNumber: 'currentStepNumber',
+  repliedAt: 'repliedAt',
   createdAt: 'createdAt'
 };
 
@@ -152,6 +166,14 @@ exports.Prisma.MessageLogScalarFieldEnum = {
   status: 'status',
   sentAt: 'sentAt',
   response: 'response'
+};
+
+exports.Prisma.TemplateScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  content: 'content',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -172,8 +194,10 @@ exports.Prisma.NullsOrder = {
 
 exports.Prisma.ModelName = {
   Campaign: 'Campaign',
+  CampaignStep: 'CampaignStep',
   Lead: 'Lead',
-  MessageLog: 'MessageLog'
+  MessageLog: 'MessageLog',
+  Template: 'Template'
 };
 
 /**

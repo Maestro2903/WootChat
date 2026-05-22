@@ -226,11 +226,11 @@ function ChatListItem({
     <button
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-3 px-4 py-3.5 text-left border-b border-[var(--border)]",
-        "border-l-[3px] transition-all duration-150",
+        "w-[calc(100%-16px)] mx-auto flex items-center gap-3 px-3 py-3 text-left rounded-xl",
+        "transition-all duration-150 mb-0.5",
         isActive
-          ? "bg-[var(--primary-subtle)] border-l-[var(--primary)]"
-          : "hover:bg-[var(--accent)] border-l-transparent"
+          ? "bg-[var(--primary)]/5 shadow-sm ring-1 ring-inset ring-[var(--primary)]/10"
+          : "hover:bg-[var(--muted)]/50"
       )}
       aria-current={isActive ? "true" : undefined}
       aria-label={`Open conversation with ${name}`}
@@ -350,19 +350,19 @@ function MessageBubble({ msg }: { msg: EvolutionMessage }) {
   };
 
   return (
-    <div className={cn("flex gap-2 max-w-[75%]", fromMe ? "ml-auto flex-row-reverse" : "mr-auto")}>
+    <div className={cn("flex gap-2 max-w-[85%] md:max-w-[75%]", fromMe ? "ml-auto flex-row-reverse" : "mr-auto")}>
       <div className={cn(
-        "px-3.5 py-2.5 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.08)]",
+        "px-4 py-2.5 shadow-sm ring-1 ring-inset",
         fromMe
-          ? "bg-[#dcfce7] text-[var(--foreground)] rounded-tr-sm"
-          : "bg-white text-[var(--foreground)] rounded-tl-sm border border-[var(--border)]"
+          ? "bg-[var(--primary)] text-white rounded-2xl rounded-br-sm ring-black/10"
+          : "bg-white text-[var(--foreground)] rounded-2xl rounded-bl-sm ring-black/[0.04]"
       )}>
         <Content />
-        <div className="flex items-center justify-end gap-1 mt-1">
-          <span className="text-[11px] text-[var(--muted-foreground)] tabular-nums">
+        <div className="flex items-center justify-end gap-1.5 mt-1.5">
+          <span className={cn("text-[11px] tabular-nums font-medium", fromMe ? "text-white/80" : "text-[var(--muted-foreground)]/80")}>
             {formatMessageTime(ts)}
           </span>
-          {fromMe && <span className="flex-shrink-0"><StatusIcon /></span>}
+          {fromMe && <span className="flex-shrink-0 opacity-80"><StatusIcon /></span>}
         </div>
       </div>
     </div>
@@ -556,7 +556,7 @@ export default function ChatsPage() {
     <div className="flex h-full w-full overflow-hidden bg-[var(--background)]">
 
       {/* ── LEFT PANEL: Chat list ─────────────────────────────────────────── */}
-      <aside className="w-[320px] shrink-0 flex flex-col h-full border-r border-[var(--border)] bg-white">
+      <aside className="w-[340px] shrink-0 flex flex-col h-full border-r border-[var(--border)] bg-white">
 
         {/* Header */}
         <div className="px-4 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
@@ -720,7 +720,7 @@ export default function ChatsPage() {
         ) : (
           <>
             {/* Topbar */}
-            <header className="h-[65px] shrink-0 flex items-center gap-3 px-5 border-b border-[var(--border)] bg-white">
+            <header className="h-[72px] shrink-0 flex items-center gap-4 px-6 bg-white/80 backdrop-blur-xl z-10 border-b border-black/[0.04] shadow-sm">
               {selectedChat && (() => {
                 const name = safeName(selectedChat.displayName) || selectedChat.phoneDisplay || "Unknown";
                 return (
@@ -768,101 +768,101 @@ export default function ChatsPage() {
               })()}
             </header>
 
-            {/* Messages area */}
-            <div
-              className="flex-1 overflow-y-auto px-5 py-4 space-y-1"
-              aria-label="Message history"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 1px 1px, rgba(0,0,0,0.035) 1px, transparent 0)",
-                backgroundSize: "24px 24px",
-              }}
-            >
-              {msgsLoading && messages.length === 0 ? (
-                <MessageSkeleton />
-              ) : msgsError ? (
-                <EmptyState icon={WifiOff} title="Failed to load messages" subtitle={msgsError} />
-              ) : messages.length === 0 ? (
-                <EmptyState
-                  icon={MessageCircle}
-                  title="No messages yet"
-                  subtitle="This conversation has no message history."
-                />
-              ) : (
-                messageGroups.map(group => (
-                  <div key={group.date} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-3 my-3">
-                      <div className="flex-1 h-px bg-[var(--border)]" />
-                      <span className="text-[11px] font-medium text-[var(--muted-foreground)] bg-[var(--background)] px-2 shrink-0">
-                        {group.date}
-                      </span>
-                      <div className="flex-1 h-px bg-[var(--border)]" />
-                    </div>
-                    {group.messages.map((msg, i) => (
-                      <MessageBubble key={`${i}-${msg.key.id || msg.id}-${String(msg.key.fromMe)}`} msg={msg} />
-                    ))}
-                  </div>
-                ))
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Composer */}
-            <div className="shrink-0 border-t border-[var(--border)] bg-white px-4 py-3">
-              <div className="flex items-end gap-2.5">
-                <div className="flex-1 relative">
-                  <textarea
-                    ref={composerRef}
-                    id="chat-composer"
-                    placeholder="Type a message… (Enter to send, Shift+Enter for new line)"
-                    value={composerText}
-                    onChange={e => setComposerText(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSend();
-                      }
-                    }}
-                    onInput={e => {
-                      const el = e.currentTarget;
-                      el.style.height = "auto";
-                      el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
-                    }}
-                    rows={1}
-                    disabled={sending}
-                    className={cn(
-                      "w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--card)]",
-                      "px-4 py-3 text-[14px] text-[var(--foreground)]",
-                      "placeholder:text-[var(--muted-foreground)]",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
-                      "focus-visible:border-[var(--primary)] transition-colors",
-                      "min-h-[48px] max-h-32"
-                    )}
-                  />
-                  {composerText.length > 0 && (
-                    <span className="absolute right-3 bottom-2.5 text-[10px] text-[var(--muted-foreground)] tabular-nums">
-                      {composerText.length}
-                    </span>
+            {/* Main Chat Area */}
+            <div className="flex-1 flex flex-col min-h-0 relative bg-[#f4f3f1]">
+              <div 
+                className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none" 
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='1' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='1'/%3E%3C/g%3E%3C/svg%3E")`
+                }}
+              />
+              
+              {/* Messages Scrollable Container */}
+              <div
+                className="flex-1 overflow-y-auto z-10"
+                aria-label="Message history"
+              >
+                <div className="max-w-4xl mx-auto px-4 py-8 space-y-3">
+                  {msgsLoading && messages.length === 0 ? (
+                    <MessageSkeleton />
+                  ) : msgsError ? (
+                    <EmptyState icon={WifiOff} title="Failed to load messages" subtitle={msgsError} />
+                  ) : messages.length === 0 ? (
+                    <EmptyState
+                      icon={MessageCircle}
+                      title="No messages yet"
+                      subtitle="This conversation has no message history."
+                    />
+                  ) : (
+                    messageGroups.map(group => (
+                      <div key={group.date} className="flex flex-col gap-2">
+                        <div className="flex items-center gap-3 my-4">
+                          <div className="flex-1 h-px bg-[var(--border)]/50" />
+                          <span className="text-[11px] font-medium text-[var(--muted-foreground)] px-2 shrink-0">
+                            {group.date}
+                          </span>
+                          <div className="flex-1 h-px bg-[var(--border)]/50" />
+                        </div>
+                        {group.messages.map((msg, i) => (
+                          <MessageBubble key={`${i}-${msg.key.id || msg.id}-${String(msg.key.fromMe)}`} msg={msg} />
+                        ))}
+                      </div>
+                    ))
                   )}
+                  <div ref={messagesEndRef} className="h-4" />
                 </div>
-                <Button
-                  id="chat-send-btn"
-                  onClick={handleSend}
-                  disabled={!composerText.trim() || sending}
-                  className="h-12 w-12 rounded-xl p-0 flex-shrink-0"
-                  aria-label="Send message"
-                >
-                  {sending
-                    ? <Loader2 size={18} className="animate-spin" />
-                    : <Send size={18} />}
-                </Button>
               </div>
-              <p className="text-[10px] text-[var(--muted-foreground)] mt-1.5 pl-1">
-                <kbd className="bg-[var(--muted)] px-1 rounded text-[9px] font-mono">Enter</kbd>
-                {" "}to send ·{" "}
-                <kbd className="bg-[var(--muted)] px-1 rounded text-[9px] font-mono">Shift+Enter</kbd>
-                {" "}for new line
-              </p>
+
+              {/* Anchored Floating Composer */}
+              <div className="shrink-0 w-full max-w-4xl mx-auto px-4 pb-6 pt-2 z-10">
+                <div className="w-full bg-white/90 backdrop-blur-xl rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-black/5 overflow-hidden flex flex-col relative transition-all focus-within:shadow-[0_8px_30px_rgb(0,0,0,0.12)] focus-within:border-black/10 focus-within:bg-white">
+                  <div className="flex items-end relative">
+                    <textarea
+                      ref={composerRef}
+                      id="chat-composer"
+                      placeholder="Type a message…"
+                      value={composerText}
+                      onChange={e => setComposerText(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSend();
+                        }
+                      }}
+                      onInput={e => {
+                        const el = e.currentTarget;
+                        el.style.height = "auto";
+                        el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+                      }}
+                      rows={1}
+                      disabled={sending}
+                      className={cn(
+                        "w-full resize-none bg-transparent border-none",
+                        "pl-5 pr-14 py-4 text-[15px] text-[var(--foreground)]",
+                        "placeholder:text-[var(--muted-foreground)]/70",
+                        "focus-visible:outline-none",
+                        "min-h-[56px] max-h-36 leading-relaxed"
+                      )}
+                    />
+                    <div className="absolute right-2 bottom-2">
+                      <Button
+                        id="chat-send-btn"
+                        onClick={handleSend}
+                        disabled={!composerText.trim() || sending}
+                        className={cn(
+                          "h-10 w-10 rounded-xl p-0 flex items-center justify-center transition-all",
+                          composerText.trim() ? "bg-[var(--primary)] text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-95" : "bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] opacity-50"
+                        )}
+                        aria-label="Send message"
+                      >
+                        {sending
+                          ? <Loader2 size={18} className="animate-spin" />
+                          : <Send size={16} className={composerText.trim() ? "ml-0.5" : ""} />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </>
         )}

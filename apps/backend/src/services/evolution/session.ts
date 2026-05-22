@@ -19,7 +19,7 @@ export async function getConnectionState(): Promise<{
       },
     });
 
-    const data = await response.json();
+    const data = (await response.json()) as any;
 
     if (!response.ok) {
       return {
@@ -58,7 +58,7 @@ export async function connectInstance(): Promise<{
       },
     });
 
-    const data = await response.json();
+    const data = (await response.json()) as any;
 
     if (!response.ok) {
       return {

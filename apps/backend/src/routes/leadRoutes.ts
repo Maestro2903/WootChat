@@ -27,7 +27,7 @@ router.post(
   ]),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { campaignId } = req.params;
+      const campaignId = req.params.campaignId as string;
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
       if (!files.csv || files.csv.length === 0) {
@@ -54,7 +54,7 @@ router.post(
 // GET /api/leads/:campaignId — Get leads for a campaign
 router.get('/:campaignId', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { campaignId } = req.params;
+    const campaignId = req.params.campaignId as string;
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
 
@@ -68,7 +68,7 @@ router.get('/:campaignId', async (req: Request, res: Response, next: NextFunctio
 // POST /api/leads/:leadId/send — Send an individual lead
 router.post('/:leadId/send', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { leadId } = req.params;
+    const leadId = req.params.leadId as string;
     const { force } = req.body;
     
     const result = await leadService.sendLead(leadId, force);
@@ -81,7 +81,7 @@ router.post('/:leadId/send', async (req: Request, res: Response, next: NextFunct
 // DELETE /api/leads/:leadId
 router.delete('/:leadId', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { leadId } = req.params;
+    const leadId = req.params.leadId as string;
     const result = await leadService.deleteLead(leadId);
     res.json({ success: true, data: result });
   } catch (err) {

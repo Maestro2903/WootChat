@@ -1,4 +1,4 @@
-import prisma from "../config/database";
+import { prisma } from "../config/database";
 
 export const getTemplates = async () => {
   return await prisma.template.findMany({

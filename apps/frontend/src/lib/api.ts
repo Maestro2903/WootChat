@@ -63,6 +63,12 @@ export async function resumeCampaign(id: string) {
   });
 }
 
+export async function resetCampaign(id: string) {
+  return fetchAPI<{ success: boolean }>(`/api/campaigns/${id}/reset`, {
+    method: 'POST',
+  });
+}
+
 export async function deleteCampaign(id: string) {
   return fetchAPI<{ success: boolean }>(`/api/campaigns/${id}`, {
     method: 'DELETE',

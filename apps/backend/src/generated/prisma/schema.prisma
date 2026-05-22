@@ -21,19 +21,40 @@ model Campaign {
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   leads Lead[]
+  steps CampaignStep[]
 
   @@map("campaigns")
 }
 
+model CampaignStep {
+  id              String   @id @default(uuid())
+  campaignId      String   @map("campaign_id")
+  stepNumber      Int      @map("step_number")
+  messageTemplate String   @map("message_template")
+  mediaUrl        String?  @map("media_url")
+  mediaType       String?  @map("media_type")
+  delayHours      Float    @default(24) @map("delay_hours")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, stepNumber])
+  @@index([campaignId])
+  @@map("campaign_steps")
+}
+
 model Lead {
-  id           String    @id @default(uuid())
-  campaignId   String    @map("campaign_id")
-  businessName String    @map("business_name")
-  phoneNumber  String    @map("phone_number")
-  status       String    @default("pending")
-  lastSentAt   DateTime? @map("last_sent_at")
-  errorMessage String?   @map("error_message")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id                String    @id @default(uuid())
+  campaignId        String    @map("campaign_id")
+  businessName      String    @map("business_name")
+  phoneNumber       String    @map("phone_number")
+  status            String    @default("pending")
+  lastSentAt        DateTime? @map("last_sent_at")
+  errorMessage      String?   @map("error_message")
+  currentStepNumber Int       @default(0) @map("current_step_number")
+  repliedAt         DateTime? @map("replied_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
 
   campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   messageLogs MessageLog[]
@@ -55,4 +76,14 @@ model MessageLog {
 
   @@index([leadId])
   @@map("message_logs")
+}
+
+model Template {
+  id        String   @id @default(uuid())
+  name      String
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("templates")
 }

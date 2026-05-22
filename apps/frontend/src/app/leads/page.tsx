@@ -121,9 +121,21 @@ export default function LeadsPage() {
         </Select>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      {/* Status Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-2">
+        {["pending", "queued", "sending", "sent"].map((status) => (
+          <div key={status} className="bg-[var(--card)] rounded-xl p-4 flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+            <span className="text-[12px] font-medium text-[var(--muted-foreground)] capitalize">{status}</span>
+            <span className="font-bold tabular-nums text-lg mt-1">
+              {new Intl.NumberFormat().format(leads.filter((lead) => lead.status === status).length)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-5">
       {/* Table */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
         <Table>
           <TableHeader>
             <TableRow>
@@ -232,52 +244,6 @@ export default function LeadsPage() {
         </Table>
       </div>
 
-        <aside className="space-y-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <div className="flex items-center gap-2">
-              <Filter size={16} className="text-[var(--primary)]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">Lead Segments</h2>
-            </div>
-            <div className="mt-4 space-y-3 text-sm">
-              {["pending", "queued", "sent", "failed"].map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                >
-                  <span className="capitalize">{status}</span>
-                  <span className="font-semibold tabular-nums">
-                    {new Intl.NumberFormat().format(leads.filter((lead) => lead.status === status).length)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <div className="flex items-center gap-2">
-              <Activity size={16} className="text-[#16a34a]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">Visible Results</h2>
-            </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--foreground)]">
-              {new Intl.NumberFormat().format(filteredLeads.length)}
-            </p>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">Leads matching the current search and status filter.</p>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--primary-subtle)] p-5">
-            <div className="flex items-start gap-3">
-              <UploadCloud size={17} className="mt-0.5 text-[var(--primary)]" aria-hidden="true" />
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">Import Leads</h2>
-                <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                  Upload CSVs from a campaign page so every lead stays attached to the right outreach workflow.
-                </p>
-              </div>
-            </div>
-          </div>
-        </aside>
       </div>
 
       {/* Pagination */}

@@ -28,7 +28,7 @@ router.get('/failed', async (req: Request, res: Response, next: NextFunction) =>
 // POST /api/queue/retry/:jobId — Retry a failed job
 router.post('/retry/:jobId', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await queueService.retryJob(req.params.jobId);
+    await queueService.retryJob(req.params.jobId as string);
     res.json({ success: true, message: 'Job retried successfully' });
   } catch (err) {
     next(err);

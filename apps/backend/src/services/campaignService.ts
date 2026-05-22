@@ -306,8 +306,77 @@ export async function resumeCampaign(id: string) {
 
   // Resume the queue
   await messageQueue.resume();
+  
+  // Forcefully remove the global pause flag in case BullMQ v5 ignores it
+  try {
+    const client = await messageQueue.client;
+    await client.hdel(messageQueue.keys.meta, 'paused');
+  } catch (err) {
+    console.error('Failed to forcefully clear pause flag:', err);
+  }
+
+  // Add a dummy job to wake up the worker
+  // This is required in BullMQ when unpausing, as the worker might be asleep
+  await messageQueue.add('wakeup', { campaignId: id, dummy: true }, {
+    jobId: `wakeup-${id}-${Date.now()}`,
+    removeOnComplete: true,
+  });
 
   return { campaignId: id, status: 'running' };
+}
+
+/**
+ * Reset a campaign.
+ * Clears queue, resets lead status/counters, and moves campaign to draft.
+ */
+export async function resetCampaign(id: string) {
+  const campaign = await prisma.campaign.findUnique({ where: { id } });
+
+  if (!campaign) {
+    throw createError('Campaign not found', 404);
+  }
+
+  // Remove all queued jobs for this campaign
+  const jobs = await messageQueue.getJobs(['waiting', 'delayed']);
+  for (const job of jobs) {
+    if (job.data?.campaignId === id) {
+      await job.remove();
+    }
+  }
+
+  // Reset leads
+  await prisma.lead.updateMany({
+    where: { campaignId: id },
+    data: {
+      status: 'pending',
+      lastSentAt: null,
+      errorMessage: null,
+      currentStepNumber: 0,
+    },
+  });
+
+  // Delete message logs for this campaign to fully wipe execution history
+  await prisma.messageLog.deleteMany({
+    where: {
+      lead: {
+        campaignId: id,
+      },
+    },
+  });
+
+  // Update campaign status
+  await prisma.campaign.update({
+    where: { id },
+    data: { status: 'draft' },
+  });
+
+  // If messageQueue was paused globally and this was the only running/paused campaign, 
+  // you might optionally resume the queue, but since the queue is shared, 
+  // we will just resume the queue safely in case it got stuck paused
+  // though if other campaigns are paused, we shouldn't.
+  // We will leave queue state alone for now as requested.
+
+  return { campaignId: id, status: 'draft', reset: true };
 }
 
 /**

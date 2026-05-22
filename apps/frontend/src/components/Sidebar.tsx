@@ -83,23 +83,22 @@ export default function Sidebar() {
     <aside
       className={`${
         isCollapsed ? "w-[72px]" : "w-64"
-      } h-full bg-white rounded-2xl border border-[#e5e3df] flex flex-col overflow-hidden shadow-sm shrink-0 transition-all duration-300 ease-in-out relative group`}
+      } h-full bg-white rounded-[20px] border border-transparent shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden shrink-0 transition-all duration-300 ease-in-out relative group`}
       aria-label="Main navigation"
     >
       {/* Logo */}
       <div className={`px-5 py-5 flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between"}`}>
         <div className="flex items-center gap-3">
           <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 cursor-pointer"
-            style={{ background: "linear-gradient(135deg, #f05a3b 0%, #e04428 100%)" }}
+            className="w-8 h-8 flex items-center justify-center flex-shrink-0 cursor-pointer"
             aria-hidden="true"
             onClick={() => setIsCollapsed(!isCollapsed)}
           >
-            <MessageCircle size={16} className="text-white" strokeWidth={2.5} />
+            <img src="/logo.svg" alt="Woot Logo" className="w-full h-full object-contain" />
           </div>
           {!isCollapsed && (
             <div className="transition-opacity duration-300">
-              <p className="text-sm font-semibold text-[#191919] leading-tight whitespace-nowrap">Outreach</p>
+              <p className="text-sm font-semibold text-[#191919] leading-tight whitespace-nowrap">Woot</p>
               <p className="text-[10px] text-[#6b6b6b] font-medium whitespace-nowrap">WhatsApp CRM</p>
             </div>
           )}
@@ -120,11 +119,11 @@ export default function Sidebar() {
               key={item.href}
               href={item.href}
               className={`flex items-center rounded-xl transition-all duration-200 ${
-                isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
+                isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5 mx-1"
               } ${
                 isActive
-                  ? "bg-[#f1f0ee] text-[#191919] font-semibold"
-                  : "text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] font-medium"
+                  ? "bg-[#faf9f7] text-[#191919] font-semibold shadow-sm border border-[#e5e3df]/50"
+                  : "text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] font-medium border border-transparent"
               }`}
               title={isCollapsed ? item.label : undefined}
               aria-current={isActive ? "page" : undefined}
@@ -157,13 +156,16 @@ export default function Sidebar() {
         </button>
 
         {/* WhatsApp connection */}
-        <div className={`flex items-center rounded-xl transition-all duration-200 ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2"}`}>
+        <div 
+          className={`flex items-center rounded-xl transition-all duration-200 ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2"}`}
+          title={health.loading ? "Checking WhatsApp Status..." : health.connected ? "WhatsApp Connected" : "WhatsApp Offline"}
+        >
           {health.loading ? (
-            <Loader2 size={16} className="text-[#6b6b6b] animate-spin flex-shrink-0" title="Checking WhatsApp Status..." />
+            <Loader2 size={16} className="text-[#6b6b6b] animate-spin flex-shrink-0" />
           ) : health.connected ? (
-            <CheckCircle2 size={16} className="text-[#16a34a] flex-shrink-0" title="WhatsApp Connected" />
+            <CheckCircle2 size={16} className="text-[#16a34a] flex-shrink-0" />
           ) : (
-            <XCircle size={16} className="text-red-500 flex-shrink-0" title="WhatsApp Offline" />
+            <XCircle size={16} className="text-red-500 flex-shrink-0" />
           )}
           {!isCollapsed && (
             <div className="transition-opacity duration-300">

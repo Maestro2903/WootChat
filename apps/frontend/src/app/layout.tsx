@@ -4,7 +4,7 @@ import "./globals.css";
 import ClientLayout from "@/components/ClientLayout";
 
 export const metadata: Metadata = {
-  title: "Outreach — WhatsApp Automation",
+  title: "Woot — WhatsApp Automation",
   description: "Internal WhatsApp cold outreach automation platform",
 };
 

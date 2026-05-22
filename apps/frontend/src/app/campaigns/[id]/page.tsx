@@ -7,6 +7,8 @@ import {
   getCampaign,
   startCampaign,
   pauseCampaign,
+  resumeCampaign,
+  resetCampaign,
   updateCampaign,
   sendLead,
   getTemplates,
@@ -164,6 +166,7 @@ export default function CampaignDetail() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sendingLeadId, setSendingLeadId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [confirmModal, setConfirmModal] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
 
   const fetchData = async (background = false) => {
     try {
@@ -215,17 +218,45 @@ export default function CampaignDetail() {
     return () => clearInterval(interval);
   }, [id]);
 
-  const handleAction = async (action: "start" | "pause") => {
+  const handleAction = async (action: "start" | "pause" | "resume" | "reset") => {
     setActionLoading(true);
     try {
       if (action === "start") await startCampaign(id);
-      else await pauseCampaign(id);
+      else if (action === "pause") await pauseCampaign(id);
+      else if (action === "resume") await resumeCampaign(id);
+      else if (action === "reset") await resetCampaign(id);
       await fetchData(true);
-    } catch (err) {
+      setConfirmModal(null);
+    } catch (err: any) {
       console.error(`Action ${action} failed:`, err);
+      alert(err.message || `Failed to ${action} campaign`);
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const confirmReset = () => {
+    setConfirmModal({
+      title: "Reset Campaign?",
+      description: "This will clear queue progress and metrics, but preserve your campaign configuration, templates, and leads so you can start fresh.",
+      action: () => handleAction("reset"),
+    });
+  };
+
+  const confirmResume = () => {
+    setConfirmModal({
+      title: "Resume Campaign?",
+      description: "This will resume deployment and continue processing the queued leads from where they left off.",
+      action: () => handleAction("resume"),
+    });
+  };
+
+  const confirmStartAgain = () => {
+    setConfirmModal({
+      title: "Restart Campaign?",
+      description: "This campaign is completed. Restarting it will reset all delivery metrics and queue states so you can deploy again.",
+      action: () => handleAction("reset"),
+    });
   };
 
   const handleSaveRename = async () => {
@@ -450,12 +481,7 @@ export default function CampaignDetail() {
 
   return (
     <>
-      <CsvUploadModal
-        isOpen={showUploadModal}
-        onClose={() => setShowUploadModal(false)}
-        campaignId={id}
-        onSuccess={() => fetchData(true)}
-      />
+      {showUploadModal && <CsvUploadModal isOpen={showUploadModal} campaignId={id} onClose={() => setShowUploadModal(false)} onSuccess={() => fetchData()} />}
 
       {/* FLOATING CANVAS LAYOUT */}
       <div className="flex h-full w-full overflow-hidden bg-[var(--background)] animate-fade-in text-[var(--foreground)] p-2 gap-2">
@@ -463,18 +489,18 @@ export default function CampaignDetail() {
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* LEFT SIDEBAR — Native to background */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        <div className="w-[220px] shrink-0 flex flex-col h-full bg-transparent overflow-y-auto">
+        <div className="w-[240px] shrink-0 flex flex-col h-full bg-[#fafafc]/50 dark:bg-black/20 border-r border-gray-200/60 dark:border-white/10 overflow-y-auto">
           
           {/* Campaign title + back */}
-          <div className="p-4 pb-2">
-            <Link href="/campaigns" className="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors mb-3">
-              <ArrowLeft size={12} />
+          <div className="px-5 pt-6 pb-5 border-b border-gray-200/60 dark:border-white/10">
+            <Link href="/campaigns" className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors mb-4 uppercase tracking-wider">
+              <ArrowLeft size={11} className="opacity-70" />
               All Campaigns
             </Link>
             <div className="flex items-center gap-2 min-w-0">
               {editingName ? (
                 <input
-                  className="h-7 text-sm font-bold w-full border border-[var(--border)] rounded px-2 bg-white outline-none focus:ring-2 focus:ring-[var(--primary)]"
+                  className="h-8 text-[15px] font-semibold w-full border border-gray-300 dark:border-white/10 rounded-md px-2.5 bg-white dark:bg-black/50 outline-none focus:ring-2 focus:ring-blue-500/50 shadow-sm transition-shadow"
                   value={editNameValue}
                   onChange={(e) => setEditNameValue(e.target.value)}
                   onBlur={handleSaveRename}
@@ -486,62 +512,82 @@ export default function CampaignDetail() {
                 />
               ) : (
                 <button
-                  className="flex items-center gap-1.5 group focus-visible:outline-none text-left min-w-0 w-full"
+                  className="flex items-center gap-2 group focus-visible:outline-none text-left min-w-0 w-full"
                   onClick={() => setEditingName(true)}
                 >
-                  <span className="text-sm font-bold text-[var(--foreground)] truncate group-hover:text-[var(--primary)] transition-colors">{campaign.name}</span>
-                  <Edit2 size={11} className="text-[var(--muted-foreground)] flex-shrink-0" />
+                  <span className="text-[15px] font-semibold text-gray-900 dark:text-white truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">{campaign.name}</span>
+                  <Edit2 size={12} className="text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
                 </button>
               )}
             </div>
-            <div className="mt-2">
+            <div className="mt-3.5 flex items-center">
               <StatusBadge status={campaign.status} />
             </div>
           </div>
 
           {/* Action button */}
-          <div className="p-3 pt-0">
-            {isRunning ? (
-              <Button variant="outline" size="sm" onClick={() => handleAction("pause")} disabled={actionLoading} className="w-full border-red-400 text-red-500 hover:bg-red-50 text-xs h-8">
-                {actionLoading ? <Loader2 size={12} className="mr-1.5 animate-spin" /> : <Pause size={12} className="mr-1.5" />}
-                Pause
+          <div className="px-5 py-5 flex flex-col gap-2.5 border-b border-gray-200/60 dark:border-white/10">
+            {campaign.status === "running" ? (
+              <>
+                <Button variant="outline" size="sm" onClick={() => handleAction("pause")} disabled={actionLoading} className="w-full border-red-200 bg-red-50/50 text-red-600 hover:bg-red-50 hover:border-red-300 dark:bg-red-950/20 dark:border-red-900 dark:text-red-400 transition-all shadow-sm text-xs h-8 font-medium">
+                  {actionLoading ? <Loader2 size={13} className="mr-2 animate-spin" /> : <Pause size={13} className="mr-2" />}
+                  Pause Campaign
+                </Button>
+                <button onClick={confirmReset} disabled={actionLoading} className="w-full flex items-center justify-center gap-2 h-8 rounded-md text-[11.5px] font-medium text-red-600/70 hover:text-red-700 hover:bg-red-50/80 dark:text-red-400/70 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-all">
+                  Reset Campaign
+                </button>
+              </>
+            ) : campaign.status === "paused" ? (
+              <>
+                <Button size="sm" onClick={confirmResume} disabled={actionLoading} className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all text-xs h-8 font-medium">
+                  {actionLoading ? <Loader2 size={13} className="mr-2 animate-spin" /> : <Play size={13} className="mr-2" />}
+                  Resume Campaign
+                </Button>
+                <button onClick={confirmReset} disabled={actionLoading} className="w-full flex items-center justify-center gap-2 h-8 rounded-md text-[11.5px] font-medium text-red-600/70 hover:text-red-700 hover:bg-red-50/80 dark:text-red-400/70 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-all">
+                  Reset Campaign
+                </button>
+              </>
+            ) : campaign.status === "completed" || campaign.status === "failed" ? (
+              <Button variant="outline" size="sm" onClick={confirmStartAgain} disabled={actionLoading} className="w-full border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 shadow-sm transition-all text-xs h-8 font-medium">
+                {actionLoading ? <Loader2 size={13} className="mr-2 animate-spin" /> : <RefreshCw size={13} className="mr-2" />}
+                Start Again (Reset)
               </Button>
             ) : (
-              <Button size="sm" onClick={() => handleAction("start")} disabled={actionLoading || leads.length === 0} className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs h-8">
-                {actionLoading ? <Loader2 size={12} className="mr-1.5 animate-spin" /> : <Play size={12} className="mr-1.5" />}
+              <Button size="sm" onClick={() => handleAction("start")} disabled={actionLoading || leads.length === 0} className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all text-xs h-8 font-medium">
+                {actionLoading ? <Loader2 size={13} className="mr-2 animate-spin" /> : <Play size={13} className="mr-2" />}
                 Deploy Campaign
               </Button>
             )}
           </div>
 
           {/* Folder nav */}
-          <nav className="flex-1 p-2 space-y-0.5">
+          <nav className="flex-1 px-3 py-4 space-y-0.5">
             {/* Primary folders */}
             {[
-              { id: "all",       label: "All Leads",    icon: Inbox,          count: leads.length,                       color: "" },
-              { id: "pending",   label: "Pending",      icon: Clock,          count: leadStats?.pending ?? 0,             color: "text-[#d97706]" },
-              { id: "queued",    label: "Queued",       icon: Timer,          count: leadStats?.queued ?? 0,              color: "text-[#2563eb]" },
-              { id: "sent",      label: "Sent",         icon: CheckCircle2,   count: leadStats?.sent ?? 0,                color: "text-[#16a34a]" },
-              { id: "followups", label: "Follow-ups",   icon: CornerDownRight,count: followupCount,                      color: "text-[#a855f7]" },
-              { id: "failed",    label: "Failed",       icon: XCircle,        count: leadStats?.failed ?? 0,              color: "text-red-500" },
-              { id: "replied",   label: "Replied",      icon: Reply,          count: repliedCount,                       color: "text-[#a855f7]" },
+              { id: "all",       label: "All Leads",    icon: Inbox,          count: leads.length,                       color: "text-gray-600 dark:text-gray-400" },
+              { id: "pending",   label: "Pending",      icon: Clock,          count: leadStats?.pending ?? 0,             color: "text-amber-600 dark:text-amber-500" },
+              { id: "queued",    label: "Queued",       icon: Timer,          count: leadStats?.queued ?? 0,              color: "text-blue-600 dark:text-blue-500" },
+              { id: "sent",      label: "Sent",         icon: CheckCircle2,   count: leadStats?.sent ?? 0,                color: "text-emerald-600 dark:text-emerald-500" },
+              { id: "followups", label: "Follow-ups",   icon: CornerDownRight,count: followupCount,                      color: "text-purple-600 dark:text-purple-500" },
+              { id: "failed",    label: "Failed",       icon: XCircle,        count: leadStats?.failed ?? 0,              color: "text-red-500 dark:text-red-400" },
+              { id: "replied",   label: "Replied",      icon: Reply,          count: repliedCount,                       color: "text-purple-600 dark:text-purple-500" },
             ].map(({ id, label, icon: Icon, count, color }) => (
               <button
                 key={id}
                 onClick={() => { setActiveFolder(id); setSearchQuery(""); setCurrentPage(1); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 group ${
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-[13px] transition-all duration-200 group ${
                   activeFolder === id
-                    ? "bg-black/5 text-black"
-                    : "text-[#6b6b6b] hover:text-black hover:bg-black/5"
+                    ? "bg-white dark:bg-white/10 text-gray-900 dark:text-white font-medium shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/50 dark:hover:bg-white/5 font-medium"
                 }`}
               >
-                <Icon size={14} className={activeFolder === id ? "text-black" : color || "text-[#6b6b6b] group-hover:text-black transition-colors"} />
+                <Icon size={14} className={`${activeFolder === id ? color : "text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300"} transition-colors`} />
                 <span className="flex-1 text-left truncate">{label}</span>
                 {count > 0 && (
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full min-w-[20px] text-center ${
+                  <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-full min-w-[22px] text-center transition-colors ${
                     activeFolder === id
-                      ? "text-black"
-                      : "text-[#6b6b6b]"
+                      ? "bg-gray-100 text-gray-800 dark:bg-white/20 dark:text-white"
+                      : "bg-gray-100/50 text-gray-500 dark:bg-white/5 dark:text-gray-400 group-hover:bg-gray-200/50"
                   }`}>
                     {count}
                   </span>
@@ -550,33 +596,43 @@ export default function CampaignDetail() {
             ))}
 
             {/* Divider */}
-            <div className="pt-3 pb-1">
-              <p className="text-[10px] uppercase font-semibold text-[#a1a1aa] px-3 tracking-wider">Actions</p>
+            <div className="pt-6 pb-2">
+              <p className="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 px-3 tracking-widest">Configuration</p>
             </div>
 
             {/* Compose / Messaging */}
             <button
               onClick={() => setActiveFolder("compose")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-[13px] transition-all duration-200 group ${
                 activeFolder === "compose"
-                  ? "bg-black/5 text-black"
-                  : "text-[#6b6b6b] hover:text-black hover:bg-black/5"
+                  ? "bg-white dark:bg-white/10 text-gray-900 dark:text-white font-medium shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/50 dark:hover:bg-white/5 font-medium"
               }`}
             >
-              <MessageSquare size={14} className={activeFolder === "compose" ? "text-black" : "text-[#6b6b6b]"} />
-              <span className="flex-1 text-left">Compose</span>
+              <MessageSquare size={14} className={`${activeFolder === "compose" ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300"} transition-colors`} />
+              <span className="flex-1 text-left truncate">Sequences</span>
               {steps.length > 1 && (
-                <span className="text-[10px] bg-black/5 text-black px-1.5 py-0.5 rounded-full font-semibold">{steps.length}</span>
+                <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-full min-w-[22px] text-center transition-colors ${
+                    activeFolder === "compose"
+                      ? "bg-gray-100 text-gray-800 dark:bg-white/20 dark:text-white"
+                      : "bg-gray-100/50 text-gray-500 dark:bg-white/5 dark:text-gray-400 group-hover:bg-gray-200/50"
+                  }`}>
+                  {steps.length}
+                </span>
               )}
             </button>
 
             {/* Upload */}
             <button
               onClick={() => setShowUploadModal(true)}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#4b5563] hover:bg-[#efefef] border border-transparent transition-all duration-150"
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-[13px] transition-all duration-200 group ${
+                activeFolder === "upload"
+                  ? "bg-white dark:bg-white/10 text-gray-900 dark:text-white font-medium shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/50 dark:hover:bg-white/5 font-medium"
+              }`}
             >
-              <UploadCloud size={15} className="text-[#6b7280]" />
-              <span className="flex-1 text-left">Upload CSV</span>
+              <UploadCloud size={14} className={`${activeFolder === "upload" ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300"} transition-colors`} />
+              <span className="flex-1 text-left truncate">Import Leads</span>
             </button>
           </nav>
 
@@ -598,7 +654,7 @@ export default function CampaignDetail() {
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* MAIN CONTENT AREA */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        <div className="flex-1 flex flex-col h-full overflow-hidden bg-white rounded-xl border border-[var(--border)] shadow-[0_2px_8px_rgba(0,0,0,0.04)] relative">
+        <div className="flex-1 flex flex-col h-full overflow-hidden bg-white rounded-xl border border-[var(--border)] relative">
 
           {/* Top bar */}
           <div className="flex items-center justify-between px-6 py-4 bg-white shrink-0 z-10">
@@ -775,7 +831,7 @@ export default function CampaignDetail() {
                   {/* Table */}
                   <div className="flex-1 overflow-y-auto min-h-0">
                     <Table>
-                      <TableHeader className="sticky top-0 z-10 bg-[#fcfcfc] shadow-[0_1px_0_0_#f4f4f5]">
+                      <TableHeader className="sticky top-0 z-10 bg-[#fcfcfc] border-b border-[#f4f4f5]">
                         <TableRow className="hover:bg-transparent border-none">
                           <TableHead className="w-12 px-4 py-3">
                             <input
@@ -962,78 +1018,123 @@ export default function CampaignDetail() {
             </div>
           </div>
 
-          {/* State 2: Execution (Terminal) — shows when campaign is running */}
-          <div className={`absolute w-full h-full p-10 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] delay-100 flex flex-col bg-[#09090b] ${isRunning ? 'scale-100 opacity-100 translate-y-0 pointer-events-auto' : 'scale-[1.1] opacity-0 pointer-events-none translate-y-8'}`}>
+          {/* State 2: Execution (Terminal) — shows when campaign is running, paused, or completed */}
+          <div className={`absolute w-full h-full p-8 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] delay-100 flex flex-col bg-white rounded-xl ${isRunning || campaign.status === "paused" || campaign.status === "completed" ? 'scale-100 opacity-100 translate-y-0 pointer-events-auto' : 'scale-[1.02] opacity-0 pointer-events-none translate-y-4'}`}>
 
-            <div className="flex items-center justify-between mb-6">
+            {/* Header & Metrics */}
+            <div className="flex items-center justify-between mb-8">
               <div>
-                <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-                  <span className="w-3 h-3 rounded-full bg-[#3b82f6] animate-pulse"></span>
-                  Execution Terminal
+                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2.5">
+                  {campaign.status === "paused" ? (
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                    </span>
+                  ) : campaign.status === "completed" ? (
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                    </span>
+                  ) : (
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
+                    </span>
+                  )}
+                  {campaign.status === "paused" ? "Deployment Paused" : campaign.status === "completed" ? "Deployment Completed" : "Live Deployment"}
                 </h2>
-                <p className="text-[#a1a1aa] mt-1 text-sm">Deploying messages to {leads.length} leads</p>
+                <p className="text-gray-500 mt-1 text-[13px]">Processing {leads.length} leads in realtime</p>
               </div>
-              <div className="bg-[#18181b] border border-[#27272a] rounded-xl p-3 flex gap-6">
-                <div className="text-center">
-                  <div className="text-[10px] uppercase text-[#a1a1aa] font-semibold tracking-wider">Sent</div>
-                  <div className="text-xl font-bold text-[#10b981]">{leadStats?.sent || 0}</div>
+              <div className="flex gap-3">
+                <div className="bg-white border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] rounded-xl px-4 py-2.5 min-w-[80px]">
+                  <div className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider mb-0.5">Sent</div>
+                  <div className="text-xl font-bold text-green-600 leading-none">{leadStats?.sent || 0}</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-[10px] uppercase text-[#a1a1aa] font-semibold tracking-wider">Queued</div>
-                  <div className="text-xl font-bold text-[#f59e0b]">{leadStats?.queued || 0}</div>
+                <div className="bg-white border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] rounded-xl px-4 py-2.5 min-w-[80px]">
+                  <div className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider mb-0.5">Queued</div>
+                  <div className="text-xl font-bold text-amber-500 leading-none">{leadStats?.queued || 0}</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-[10px] uppercase text-[#a1a1aa] font-semibold tracking-wider">Failed</div>
-                  <div className="text-xl font-bold text-[#ef4444]">{leadStats?.failed || 0}</div>
+                <div className="bg-white border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)] rounded-xl px-4 py-2.5 min-w-[80px]">
+                  <div className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider mb-0.5">Failed</div>
+                  <div className="text-xl font-bold text-red-500 leading-none">{leadStats?.failed || 0}</div>
                 </div>
               </div>
             </div>
 
             {/* Progress bar */}
             <div className="mb-6">
-              <div className="flex justify-between text-xs text-[#a1a1aa] mb-1.5 font-mono">
-                <span>Progress</span>
+              <div className="flex justify-between text-[11px] text-gray-500 mb-2 font-semibold uppercase tracking-wider">
+                <span>Deployment Progress</span>
                 <span>{leads.length > 0 ? Math.round(((leadStats?.sent || 0) / leads.length) * 100) : 0}%</span>
               </div>
-              <div className="h-2 w-full bg-[#18181b] rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#2563eb] to-[#3b82f6] transition-all duration-1000 ease-out"
+                  className="h-full bg-blue-500 transition-all duration-1000 ease-out"
                   style={{ width: `${leads.length > 0 ? Math.round(((leadStats?.sent || 0) / leads.length) * 100) : 0}%` }}
                 />
               </div>
             </div>
 
-            {/* Terminal log */}
-            <div className="flex-1 bg-[#18181b] border border-[#27272a] rounded-2xl overflow-hidden flex flex-col">
-              <div className="flex items-center gap-2 p-3 border-b border-[#27272a] bg-[#09090b]/50">
-                <Terminal size={13} className="text-[#a1a1aa]" />
-                <span className="text-xs font-mono text-[#a1a1aa]">worker-output.log</span>
+            {/* Activity Stream */}
+            <div className="flex-1 bg-white border border-gray-200 rounded-[16px] overflow-hidden flex flex-col shadow-sm">
+              <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 bg-gray-50/50">
+                <Activity size={14} className="text-gray-500" />
+                <span className="text-[13px] font-semibold text-gray-700">Activity Stream</span>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-1 font-mono text-xs">
+              <div className="flex-1 overflow-y-auto p-4 space-y-1.5 bg-[#fafafa]/50">
                 {leads.slice(0, 100).map((lead, i) => {
                   if (lead.status === "pending") return null;
-                  let statusColor = "text-[#71717a]";
-                  let pulseGlow = "";
-                  if (lead.status === "sent")    statusColor = "text-[#10b981]";
-                  if (lead.status === "sending") { statusColor = "text-[#3b82f6]"; pulseGlow = "bg-[#3b82f6]/10 animate-pulse"; }
-                  if (lead.status === "failed")  statusColor = "text-[#ef4444]";
-                  if (lead.status === "queued")  statusColor = "text-[#f59e0b]";
-                  if (lead.status === "replied") statusColor = "text-[#a855f7]";
+                  
+                  let dotColor = "bg-gray-300";
+                  let badgeBg = "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10";
+                  
+                  if (lead.status === "sent") {
+                    dotColor = "bg-green-500";
+                    badgeBg = "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/10";
+                  } else if (lead.status === "sending") {
+                    dotColor = "bg-blue-500 animate-pulse";
+                    badgeBg = "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/10";
+                  } else if (lead.status === "failed") {
+                    dotColor = "bg-red-500";
+                    badgeBg = "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/10";
+                  } else if (lead.status === "queued") {
+                    dotColor = "bg-amber-500";
+                    badgeBg = "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10";
+                  } else if (lead.status === "replied") {
+                    dotColor = "bg-purple-500";
+                    badgeBg = "bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/10";
+                  }
+                  
                   return (
-                    <div key={`${lead.id}-${i}`} className={`flex items-start gap-3 p-1.5 rounded transition-colors ${pulseGlow}`}>
-                      <span className="text-[#52525b] w-14 flex-shrink-0 text-[10px]">{new Date(lead.lastSentAt || Date.now()).toLocaleTimeString([], {hour12: false})}</span>
-                      <span className={`w-16 uppercase font-bold tracking-wider text-[10px] ${statusColor}`}>[{lead.status}]</span>
-                      <span className="text-[#e4e4e7] truncate flex-1">
-                        &lt;{lead.businessName}&gt; {lead.phoneNumber}
+                    <div key={`${lead.id}-${i}`} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200 hover:shadow-sm group">
+                      <div className="w-16 flex-shrink-0 text-[11px] font-mono text-gray-400">
+                        {new Date(lead.lastSentAt || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit', hour12: false})}
+                      </div>
+                      <div className="flex-shrink-0 flex items-center justify-center w-5">
+                        <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                      </div>
+                      <div className="flex-1 min-w-0 flex items-center gap-3">
+                        <span className="text-[13px] font-medium text-gray-900 truncate">
+                          {lead.businessName}
+                        </span>
+                        <span className="text-[12px] text-gray-500 truncate font-mono">
+                          {lead.phoneNumber}
+                        </span>
                         {((lead as any).currentStepNumber ?? 0) > 0 && (
-                          <span className="ml-2 text-[#a855f7] text-[9px]">Step {(lead as any).currentStepNumber}</span>
+                          <span className="text-[10px] font-medium text-purple-700 bg-purple-50 ring-1 ring-inset ring-purple-600/10 px-1.5 py-0.5 rounded-md">
+                            Step {(lead as any).currentStepNumber}
+                          </span>
                         )}
-                      </span>
+                      </div>
+                      <div className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${badgeBg}`}>
+                        {lead.status}
+                      </div>
                     </div>
                   );
                 })}
                 {leads.filter(l => l.status !== "pending").length === 0 && (
-                  <div className="text-[#71717a] p-4 text-center">Awaiting jobs...</div>
+                  <div className="flex flex-col items-center justify-center h-full text-gray-400 gap-2">
+                    <Activity size={24} className="opacity-50" />
+                    <p className="text-[13px]">Awaiting deployment events...</p>
+                  </div>
                 )}
               </div>
             </div>

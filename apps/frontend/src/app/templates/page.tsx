@@ -105,7 +105,7 @@ export default function TemplatesPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in w-full">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -162,7 +162,7 @@ export default function TemplatesPage() {
       )}
 
       {/* Table */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
         <Table>
           <TableHeader>
             <TableRow>

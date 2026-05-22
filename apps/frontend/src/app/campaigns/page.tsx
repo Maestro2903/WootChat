@@ -22,7 +22,7 @@ function StatusBadge({ status }: { status: string }) {
     failed: "destructive",
   }
   return (
-    <Badge variant={map[status] || "secondary"} className="capitalize text-[11px] font-medium">
+    <Badge variant={map[status] || "secondary"} className="capitalize text-[11px] font-medium px-2 py-0.5 shadow-none ring-1 ring-inset ring-black/5">
       {status === "running" && (
         <span className="w-1.5 h-1.5 mr-1.5 rounded-full bg-current animate-pulse-dot inline-block" />
       )}
@@ -169,19 +169,44 @@ export default function CampaignsPage() {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      {/* Campaign Health Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
+        <div className="bg-[var(--card)] rounded-xl p-4 flex items-center justify-between shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="flex items-center gap-3">
+            <Activity size={16} className="text-[var(--primary)]" aria-hidden="true" />
+            <span className="text-[13px] font-medium text-[var(--foreground)]">Running</span>
+          </div>
+          <span className="font-bold tabular-nums text-lg">{campaigns.filter((c) => c.status === "running").length}</span>
+        </div>
+        <div className="bg-[var(--card)] rounded-xl p-4 flex items-center justify-between shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="flex items-center gap-3">
+            <ShieldCheck size={16} className="text-[#16a34a]" aria-hidden="true" />
+            <span className="text-[13px] font-medium text-[var(--foreground)]">Drafts</span>
+          </div>
+          <span className="font-bold tabular-nums text-lg">{campaigns.filter((c) => c.status === "draft").length}</span>
+        </div>
+        <div className="bg-[var(--card)] rounded-xl p-4 flex items-center justify-between shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="flex items-center gap-3">
+            <UploadCloud size={16} className="text-[var(--muted-foreground)]" aria-hidden="true" />
+            <span className="text-[13px] font-medium text-[var(--foreground)]">Total</span>
+          </div>
+          <span className="font-bold tabular-nums text-lg">{campaigns.length}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-5">
       {/* Table */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div className="bg-[var(--card)] rounded-2xl overflow-hidden ring-1 ring-black/[0.04]">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Campaign Name</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Leads</TableHead>
-              <TableHead>Pending</TableHead>
-              <TableHead>Sent</TableHead>
-              <TableHead>Failed</TableHead>
-              <TableHead>Daily Limit</TableHead>
+              <TableHead className="text-right">Leads</TableHead>
+              <TableHead className="text-right">Pending</TableHead>
+              <TableHead className="text-right">Sent</TableHead>
+              <TableHead className="text-right">Failed</TableHead>
+              <TableHead className="text-right">Daily Limit</TableHead>
               <TableHead>Created</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -223,7 +248,7 @@ export default function CampaignsPage() {
                 return (
                   <TableRow
                     key={campaign.id}
-                    className="group cursor-pointer"
+                    className="group/row cursor-pointer"
                     onClick={(e) => {
                       const target = e.target as HTMLElement
                       if (target.closest("button") || target.closest("input")) return
@@ -250,7 +275,7 @@ export default function CampaignsPage() {
                           <>
                             <Link
                               href={`/campaigns/${campaign.id}`}
-                              className="font-medium text-[var(--foreground)] hover:text-[var(--primary)] truncate max-w-[200px]"
+                              className="font-medium text-[var(--foreground)] group-hover/row:text-[var(--primary)] transition-colors truncate max-w-[200px]"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {campaign.name}
@@ -273,22 +298,22 @@ export default function CampaignsPage() {
                     <TableCell>
                       <StatusBadge status={campaign.status} />
                     </TableCell>
-                    <TableCell className="tabular-nums text-[var(--foreground)]">
+                    <TableCell className="tabular-nums text-[var(--foreground)] text-right">
                       {new Intl.NumberFormat().format(total)}
                     </TableCell>
-                    <TableCell className="tabular-nums text-[var(--muted-foreground)]">
+                    <TableCell className="tabular-nums text-[var(--muted-foreground)] text-right">
                       {new Intl.NumberFormat().format(pending)}
                     </TableCell>
-                    <TableCell className="tabular-nums text-[#16a34a] font-medium">
+                    <TableCell className="tabular-nums text-[#16a34a] font-medium text-right">
                       {new Intl.NumberFormat().format(sent)}
                     </TableCell>
-                    <TableCell className="tabular-nums text-red-500">
+                    <TableCell className="tabular-nums text-red-500 text-right">
                       {new Intl.NumberFormat().format(failed)}
                     </TableCell>
-                    <TableCell className="text-[var(--muted-foreground)] text-xs tabular-nums">
+                    <TableCell className="text-[var(--muted-foreground)] tabular-nums text-right">
                       {new Intl.NumberFormat().format(campaign.dailyLimit)}/day
                     </TableCell>
-                    <TableCell className="text-xs text-[var(--muted-foreground)]">
+                    <TableCell className="text-[var(--muted-foreground)]">
                       {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(
                         new Date(campaign.createdAt)
                       )}
@@ -339,60 +364,18 @@ export default function CampaignsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
-
-        <aside className="space-y-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <div className="flex items-center gap-2">
-              <Activity size={16} className="text-[var(--primary)]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">Campaign Health</h2>
-            </div>
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--muted-foreground)]">Running</span>
-                <span className="font-semibold tabular-nums">{campaigns.filter((c) => c.status === "running").length}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--muted-foreground)]">Drafts</span>
-                <span className="font-semibold tabular-nums">{campaigns.filter((c) => c.status === "draft").length}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--muted-foreground)]">Failed campaigns</span>
-                <span className="font-semibold tabular-nums text-red-500">{campaigns.filter((c) => c.status === "failed").length}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="text-[#16a34a]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">Safe Sending</h2>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-[var(--muted-foreground)]">
-              Randomized delays, macro cooldowns, and working-hour limits stay active before WhatsApp sends start.
+        
+        {filteredCampaigns.length > 0 && (
+          <div className="px-4 py-3 border-t border-[var(--border)]/60 bg-black/[0.01]">
+            <p className="text-xs text-[var(--muted-foreground)] font-medium">
+              Showing {new Intl.NumberFormat().format(filteredCampaigns.length)} of{" "}
+              {new Intl.NumberFormat().format(campaigns.length)} campaigns
             </p>
           </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--primary-subtle)] p-5">
-            <div className="flex items-start gap-3">
-              <UploadCloud size={17} className="mt-0.5 text-[var(--primary)]" aria-hidden="true" />
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">Next Step</h2>
-                <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                  Open a campaign, upload a CSV, then use the Leads tab to send one lead or deploy pending leads.
-                </p>
-              </div>
-            </div>
-          </div>
-        </aside>
+        )}
       </div>
 
-      {filteredCampaigns.length > 0 && (
-        <p className="text-xs text-[var(--muted-foreground)]">
-          Showing {new Intl.NumberFormat().format(filteredCampaigns.length)} of{" "}
-          {new Intl.NumberFormat().format(campaigns.length)} campaigns
-        </p>
-      )}
+      </div>
     </div>
     </>
   )

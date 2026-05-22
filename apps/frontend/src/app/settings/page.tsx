@@ -76,17 +76,17 @@ function PolicyCard({
   description: string
 }) {
   return (
-    <div className="flex items-start gap-3 p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+    <div className="flex items-start gap-3 p-5 bg-[var(--card)] rounded-[16px] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
       <div
-        className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
         style={{ background: iconBg }}
         aria-hidden="true"
       >
-        <Icon size={16} style={{ color: iconColor }} />
+        <Icon size={18} style={{ color: iconColor }} />
       </div>
       <div>
         <p className="text-sm font-semibold text-[var(--foreground)]">{title}</p>
-        <p className="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">{description}</p>
+        <p className="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">{description}</p>
       </div>
     </div>
   )
@@ -116,18 +116,17 @@ export default function SettingsPage() {
   }, [])
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-10 animate-fade-in w-full">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-[var(--foreground)]">Settings</h1>
         <p className="text-sm text-[var(--muted-foreground)] mt-0.5">Application configuration and connection status</p>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-8">
+      <div className="space-y-10">
       {/* System Connections */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border)]">
+      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+        <div className="px-6 py-5 border-b border-[#e5e3df]/40">
           <h2 className="text-sm font-semibold text-[var(--foreground)]">System Connections</h2>
           <p className="text-xs text-[var(--muted-foreground)] mt-0.5">Status of internal services and external APIs</p>
         </div>
@@ -209,44 +208,12 @@ export default function SettingsPage() {
           />
         </div>
       </div>
-        </div>
 
-        <aside className="space-y-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Connection Summary</h2>
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--muted-foreground)]">Backend</span>
-                <StatusChip ok={health?.status === "ok"} label={health?.status === "ok" ? "Online" : "Offline"} />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--muted-foreground)]">WhatsApp</span>
-                <StatusChip ok={health?.evolution?.connected ?? false} label={health?.evolution?.connected ? "Ready" : "Offline"} />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--primary-subtle)] p-5">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Operator Notes</h2>
-            <p className="mt-2 text-xs leading-5 text-[var(--muted-foreground)]">
-              Settings are intentionally informational for this internal MVP. Campaign-level send limits live inside each campaign’s Safety tab.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Runtime</h2>
-            <div className="mt-3 space-y-2 text-xs text-[var(--muted-foreground)]">
-              <div className="flex justify-between"><span>Backend</span><span className="font-mono">:3001</span></div>
-              <div className="flex justify-between"><span>Worker</span><span>BullMQ</span></div>
-              <div className="flex justify-between"><span>Refresh</span><span>15s</span></div>
-            </div>
-          </div>
-        </aside>
       </div>
-
+      
       {/* App Info */}
       <div className="text-xs text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)] flex items-center justify-between">
-        <span>Outreach · WhatsApp CRM · Internal tool</span>
+        <span>Woot · WhatsApp CRM · Internal tool</span>
         <span>Backend: :3001 · Worker: BullMQ</span>
       </div>
     </div>

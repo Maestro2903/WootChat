@@ -8,9 +8,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--primary)] text-[var(--card-foreground)] hover:bg-[#d94e33]",
+          "bg-[var(--primary)] text-white hover:bg-[#d94e33]",
         destructive:
-          "bg-red-500 text-[var(--card-foreground)] hover:bg-[#b91c1c]",
+          "bg-red-500 text-white hover:bg-[#b91c1c]",
         outline:
           "border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--muted)]",
         secondary:

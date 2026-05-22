@@ -19,6 +19,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type Campaign = $Result.DefaultSelection<Prisma.$CampaignPayload>
 /**
+ * Model CampaignStep
+ * 
+ */
+export type CampaignStep = $Result.DefaultSelection<Prisma.$CampaignStepPayload>
+/**
  * Model Lead
  * 
  */
@@ -28,6 +33,11 @@ export type Lead = $Result.DefaultSelection<Prisma.$LeadPayload>
  * 
  */
 export type MessageLog = $Result.DefaultSelection<Prisma.$MessageLogPayload>
+/**
+ * Model Template
+ * 
+ */
+export type Template = $Result.DefaultSelection<Prisma.$TemplatePayload>
 
 /**
  * ##  Prisma Client ʲˢ
@@ -161,6 +171,16 @@ export class PrismaClient<
   get campaign(): Prisma.CampaignDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.campaignStep`: Exposes CRUD operations for the **CampaignStep** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CampaignSteps
+    * const campaignSteps = await prisma.campaignStep.findMany()
+    * ```
+    */
+  get campaignStep(): Prisma.CampaignStepDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.lead`: Exposes CRUD operations for the **Lead** model.
     * Example usage:
     * ```ts
@@ -179,6 +199,16 @@ export class PrismaClient<
     * ```
     */
   get messageLog(): Prisma.MessageLogDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.template`: Exposes CRUD operations for the **Template** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Templates
+    * const templates = await prisma.template.findMany()
+    * ```
+    */
+  get template(): Prisma.TemplateDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -614,8 +644,10 @@ export namespace Prisma {
 
   export const ModelName: {
     Campaign: 'Campaign',
+    CampaignStep: 'CampaignStep',
     Lead: 'Lead',
-    MessageLog: 'MessageLog'
+    MessageLog: 'MessageLog',
+    Template: 'Template'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -631,7 +663,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "campaign" | "lead" | "messageLog"
+      modelProps: "campaign" | "campaignStep" | "lead" | "messageLog" | "template"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -706,6 +738,80 @@ export namespace Prisma {
           count: {
             args: Prisma.CampaignCountArgs<ExtArgs>
             result: $Utils.Optional<CampaignCountAggregateOutputType> | number
+          }
+        }
+      }
+      CampaignStep: {
+        payload: Prisma.$CampaignStepPayload<ExtArgs>
+        fields: Prisma.CampaignStepFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CampaignStepFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CampaignStepFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          findFirst: {
+            args: Prisma.CampaignStepFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CampaignStepFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          findMany: {
+            args: Prisma.CampaignStepFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>[]
+          }
+          create: {
+            args: Prisma.CampaignStepCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          createMany: {
+            args: Prisma.CampaignStepCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CampaignStepCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>[]
+          }
+          delete: {
+            args: Prisma.CampaignStepDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          update: {
+            args: Prisma.CampaignStepUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          deleteMany: {
+            args: Prisma.CampaignStepDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CampaignStepUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CampaignStepUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>[]
+          }
+          upsert: {
+            args: Prisma.CampaignStepUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CampaignStepPayload>
+          }
+          aggregate: {
+            args: Prisma.CampaignStepAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCampaignStep>
+          }
+          groupBy: {
+            args: Prisma.CampaignStepGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CampaignStepGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CampaignStepCountArgs<ExtArgs>
+            result: $Utils.Optional<CampaignStepCountAggregateOutputType> | number
           }
         }
       }
@@ -857,6 +963,80 @@ export namespace Prisma {
           }
         }
       }
+      Template: {
+        payload: Prisma.$TemplatePayload<ExtArgs>
+        fields: Prisma.TemplateFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.TemplateFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.TemplateFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          findFirst: {
+            args: Prisma.TemplateFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.TemplateFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          findMany: {
+            args: Prisma.TemplateFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>[]
+          }
+          create: {
+            args: Prisma.TemplateCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          createMany: {
+            args: Prisma.TemplateCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.TemplateCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>[]
+          }
+          delete: {
+            args: Prisma.TemplateDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          update: {
+            args: Prisma.TemplateUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          deleteMany: {
+            args: Prisma.TemplateDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.TemplateUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.TemplateUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>[]
+          }
+          upsert: {
+            args: Prisma.TemplateUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TemplatePayload>
+          }
+          aggregate: {
+            args: Prisma.TemplateAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateTemplate>
+          }
+          groupBy: {
+            args: Prisma.TemplateGroupByArgs<ExtArgs>
+            result: $Utils.Optional<TemplateGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.TemplateCountArgs<ExtArgs>
+            result: $Utils.Optional<TemplateCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -966,8 +1146,10 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     campaign?: CampaignOmit
+    campaignStep?: CampaignStepOmit
     lead?: LeadOmit
     messageLog?: MessageLogOmit
+    template?: TemplateOmit
   }
 
   /* Types for Logging */
@@ -1049,10 +1231,12 @@ export namespace Prisma {
 
   export type CampaignCountOutputType = {
     leads: number
+    steps: number
   }
 
   export type CampaignCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     leads?: boolean | CampaignCountOutputTypeCountLeadsArgs
+    steps?: boolean | CampaignCountOutputTypeCountStepsArgs
   }
 
   // Custom InputTypes
@@ -1071,6 +1255,13 @@ export namespace Prisma {
    */
   export type CampaignCountOutputTypeCountLeadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: LeadWhereInput
+  }
+
+  /**
+   * CampaignCountOutputType without action
+   */
+  export type CampaignCountOutputTypeCountStepsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CampaignStepWhereInput
   }
 
 
@@ -1364,6 +1555,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     leads?: boolean | Campaign$leadsArgs<ExtArgs>
+    steps?: boolean | Campaign$stepsArgs<ExtArgs>
     _count?: boolean | CampaignCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["campaign"]>
 
@@ -1412,6 +1604,7 @@ export namespace Prisma {
   export type CampaignOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "status" | "messageTemplate" | "mediaUrl" | "mediaType" | "dailyLimit" | "minDelay" | "maxDelay" | "createdAt" | "updatedAt", ExtArgs["result"]["campaign"]>
   export type CampaignInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     leads?: boolean | Campaign$leadsArgs<ExtArgs>
+    steps?: boolean | Campaign$stepsArgs<ExtArgs>
     _count?: boolean | CampaignCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CampaignIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -1421,6 +1614,7 @@ export namespace Prisma {
     name: "Campaign"
     objects: {
       leads: Prisma.$LeadPayload<ExtArgs>[]
+      steps: Prisma.$CampaignStepPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -1829,6 +2023,7 @@ export namespace Prisma {
   export interface Prisma__CampaignClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     leads<T extends Campaign$leadsArgs<ExtArgs> = {}>(args?: Subset<T, Campaign$leadsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$LeadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    steps<T extends Campaign$stepsArgs<ExtArgs> = {}>(args?: Subset<T, Campaign$stepsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2286,6 +2481,30 @@ export namespace Prisma {
   }
 
   /**
+   * Campaign.steps
+   */
+  export type Campaign$stepsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    where?: CampaignStepWhereInput
+    orderBy?: CampaignStepOrderByWithRelationInput | CampaignStepOrderByWithRelationInput[]
+    cursor?: CampaignStepWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CampaignStepScalarFieldEnum | CampaignStepScalarFieldEnum[]
+  }
+
+  /**
    * Campaign without action
    */
   export type CampaignDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2305,13 +2524,1176 @@ export namespace Prisma {
 
 
   /**
+   * Model CampaignStep
+   */
+
+  export type AggregateCampaignStep = {
+    _count: CampaignStepCountAggregateOutputType | null
+    _avg: CampaignStepAvgAggregateOutputType | null
+    _sum: CampaignStepSumAggregateOutputType | null
+    _min: CampaignStepMinAggregateOutputType | null
+    _max: CampaignStepMaxAggregateOutputType | null
+  }
+
+  export type CampaignStepAvgAggregateOutputType = {
+    stepNumber: number | null
+    delayHours: number | null
+  }
+
+  export type CampaignStepSumAggregateOutputType = {
+    stepNumber: number | null
+    delayHours: number | null
+  }
+
+  export type CampaignStepMinAggregateOutputType = {
+    id: string | null
+    campaignId: string | null
+    stepNumber: number | null
+    messageTemplate: string | null
+    mediaUrl: string | null
+    mediaType: string | null
+    delayHours: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CampaignStepMaxAggregateOutputType = {
+    id: string | null
+    campaignId: string | null
+    stepNumber: number | null
+    messageTemplate: string | null
+    mediaUrl: string | null
+    mediaType: string | null
+    delayHours: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CampaignStepCountAggregateOutputType = {
+    id: number
+    campaignId: number
+    stepNumber: number
+    messageTemplate: number
+    mediaUrl: number
+    mediaType: number
+    delayHours: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type CampaignStepAvgAggregateInputType = {
+    stepNumber?: true
+    delayHours?: true
+  }
+
+  export type CampaignStepSumAggregateInputType = {
+    stepNumber?: true
+    delayHours?: true
+  }
+
+  export type CampaignStepMinAggregateInputType = {
+    id?: true
+    campaignId?: true
+    stepNumber?: true
+    messageTemplate?: true
+    mediaUrl?: true
+    mediaType?: true
+    delayHours?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CampaignStepMaxAggregateInputType = {
+    id?: true
+    campaignId?: true
+    stepNumber?: true
+    messageTemplate?: true
+    mediaUrl?: true
+    mediaType?: true
+    delayHours?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CampaignStepCountAggregateInputType = {
+    id?: true
+    campaignId?: true
+    stepNumber?: true
+    messageTemplate?: true
+    mediaUrl?: true
+    mediaType?: true
+    delayHours?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type CampaignStepAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CampaignStep to aggregate.
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CampaignSteps to fetch.
+     */
+    orderBy?: CampaignStepOrderByWithRelationInput | CampaignStepOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CampaignStepWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CampaignSteps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CampaignSteps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CampaignSteps
+    **/
+    _count?: true | CampaignStepCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: CampaignStepAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: CampaignStepSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CampaignStepMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CampaignStepMaxAggregateInputType
+  }
+
+  export type GetCampaignStepAggregateType<T extends CampaignStepAggregateArgs> = {
+        [P in keyof T & keyof AggregateCampaignStep]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCampaignStep[P]>
+      : GetScalarType<T[P], AggregateCampaignStep[P]>
+  }
+
+
+
+
+  export type CampaignStepGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CampaignStepWhereInput
+    orderBy?: CampaignStepOrderByWithAggregationInput | CampaignStepOrderByWithAggregationInput[]
+    by: CampaignStepScalarFieldEnum[] | CampaignStepScalarFieldEnum
+    having?: CampaignStepScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CampaignStepCountAggregateInputType | true
+    _avg?: CampaignStepAvgAggregateInputType
+    _sum?: CampaignStepSumAggregateInputType
+    _min?: CampaignStepMinAggregateInputType
+    _max?: CampaignStepMaxAggregateInputType
+  }
+
+  export type CampaignStepGroupByOutputType = {
+    id: string
+    campaignId: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl: string | null
+    mediaType: string | null
+    delayHours: number
+    createdAt: Date
+    updatedAt: Date
+    _count: CampaignStepCountAggregateOutputType | null
+    _avg: CampaignStepAvgAggregateOutputType | null
+    _sum: CampaignStepSumAggregateOutputType | null
+    _min: CampaignStepMinAggregateOutputType | null
+    _max: CampaignStepMaxAggregateOutputType | null
+  }
+
+  type GetCampaignStepGroupByPayload<T extends CampaignStepGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CampaignStepGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CampaignStepGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CampaignStepGroupByOutputType[P]>
+            : GetScalarType<T[P], CampaignStepGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CampaignStepSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    campaignId?: boolean
+    stepNumber?: boolean
+    messageTemplate?: boolean
+    mediaUrl?: boolean
+    mediaType?: boolean
+    delayHours?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["campaignStep"]>
+
+  export type CampaignStepSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    campaignId?: boolean
+    stepNumber?: boolean
+    messageTemplate?: boolean
+    mediaUrl?: boolean
+    mediaType?: boolean
+    delayHours?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["campaignStep"]>
+
+  export type CampaignStepSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    campaignId?: boolean
+    stepNumber?: boolean
+    messageTemplate?: boolean
+    mediaUrl?: boolean
+    mediaType?: boolean
+    delayHours?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["campaignStep"]>
+
+  export type CampaignStepSelectScalar = {
+    id?: boolean
+    campaignId?: boolean
+    stepNumber?: boolean
+    messageTemplate?: boolean
+    mediaUrl?: boolean
+    mediaType?: boolean
+    delayHours?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type CampaignStepOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "campaignId" | "stepNumber" | "messageTemplate" | "mediaUrl" | "mediaType" | "delayHours" | "createdAt" | "updatedAt", ExtArgs["result"]["campaignStep"]>
+  export type CampaignStepInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }
+  export type CampaignStepIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }
+  export type CampaignStepIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    campaign?: boolean | CampaignDefaultArgs<ExtArgs>
+  }
+
+  export type $CampaignStepPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CampaignStep"
+    objects: {
+      campaign: Prisma.$CampaignPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      campaignId: string
+      stepNumber: number
+      messageTemplate: string
+      mediaUrl: string | null
+      mediaType: string | null
+      delayHours: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["campaignStep"]>
+    composites: {}
+  }
+
+  type CampaignStepGetPayload<S extends boolean | null | undefined | CampaignStepDefaultArgs> = $Result.GetResult<Prisma.$CampaignStepPayload, S>
+
+  type CampaignStepCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CampaignStepFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CampaignStepCountAggregateInputType | true
+    }
+
+  export interface CampaignStepDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CampaignStep'], meta: { name: 'CampaignStep' } }
+    /**
+     * Find zero or one CampaignStep that matches the filter.
+     * @param {CampaignStepFindUniqueArgs} args - Arguments to find a CampaignStep
+     * @example
+     * // Get one CampaignStep
+     * const campaignStep = await prisma.campaignStep.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CampaignStepFindUniqueArgs>(args: SelectSubset<T, CampaignStepFindUniqueArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CampaignStep that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CampaignStepFindUniqueOrThrowArgs} args - Arguments to find a CampaignStep
+     * @example
+     * // Get one CampaignStep
+     * const campaignStep = await prisma.campaignStep.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CampaignStepFindUniqueOrThrowArgs>(args: SelectSubset<T, CampaignStepFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CampaignStep that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepFindFirstArgs} args - Arguments to find a CampaignStep
+     * @example
+     * // Get one CampaignStep
+     * const campaignStep = await prisma.campaignStep.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CampaignStepFindFirstArgs>(args?: SelectSubset<T, CampaignStepFindFirstArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CampaignStep that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepFindFirstOrThrowArgs} args - Arguments to find a CampaignStep
+     * @example
+     * // Get one CampaignStep
+     * const campaignStep = await prisma.campaignStep.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CampaignStepFindFirstOrThrowArgs>(args?: SelectSubset<T, CampaignStepFindFirstOrThrowArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CampaignSteps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CampaignSteps
+     * const campaignSteps = await prisma.campaignStep.findMany()
+     * 
+     * // Get first 10 CampaignSteps
+     * const campaignSteps = await prisma.campaignStep.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const campaignStepWithIdOnly = await prisma.campaignStep.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CampaignStepFindManyArgs>(args?: SelectSubset<T, CampaignStepFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CampaignStep.
+     * @param {CampaignStepCreateArgs} args - Arguments to create a CampaignStep.
+     * @example
+     * // Create one CampaignStep
+     * const CampaignStep = await prisma.campaignStep.create({
+     *   data: {
+     *     // ... data to create a CampaignStep
+     *   }
+     * })
+     * 
+     */
+    create<T extends CampaignStepCreateArgs>(args: SelectSubset<T, CampaignStepCreateArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CampaignSteps.
+     * @param {CampaignStepCreateManyArgs} args - Arguments to create many CampaignSteps.
+     * @example
+     * // Create many CampaignSteps
+     * const campaignStep = await prisma.campaignStep.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CampaignStepCreateManyArgs>(args?: SelectSubset<T, CampaignStepCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CampaignSteps and returns the data saved in the database.
+     * @param {CampaignStepCreateManyAndReturnArgs} args - Arguments to create many CampaignSteps.
+     * @example
+     * // Create many CampaignSteps
+     * const campaignStep = await prisma.campaignStep.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CampaignSteps and only return the `id`
+     * const campaignStepWithIdOnly = await prisma.campaignStep.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CampaignStepCreateManyAndReturnArgs>(args?: SelectSubset<T, CampaignStepCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CampaignStep.
+     * @param {CampaignStepDeleteArgs} args - Arguments to delete one CampaignStep.
+     * @example
+     * // Delete one CampaignStep
+     * const CampaignStep = await prisma.campaignStep.delete({
+     *   where: {
+     *     // ... filter to delete one CampaignStep
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CampaignStepDeleteArgs>(args: SelectSubset<T, CampaignStepDeleteArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CampaignStep.
+     * @param {CampaignStepUpdateArgs} args - Arguments to update one CampaignStep.
+     * @example
+     * // Update one CampaignStep
+     * const campaignStep = await prisma.campaignStep.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CampaignStepUpdateArgs>(args: SelectSubset<T, CampaignStepUpdateArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CampaignSteps.
+     * @param {CampaignStepDeleteManyArgs} args - Arguments to filter CampaignSteps to delete.
+     * @example
+     * // Delete a few CampaignSteps
+     * const { count } = await prisma.campaignStep.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CampaignStepDeleteManyArgs>(args?: SelectSubset<T, CampaignStepDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CampaignSteps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CampaignSteps
+     * const campaignStep = await prisma.campaignStep.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CampaignStepUpdateManyArgs>(args: SelectSubset<T, CampaignStepUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CampaignSteps and returns the data updated in the database.
+     * @param {CampaignStepUpdateManyAndReturnArgs} args - Arguments to update many CampaignSteps.
+     * @example
+     * // Update many CampaignSteps
+     * const campaignStep = await prisma.campaignStep.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CampaignSteps and only return the `id`
+     * const campaignStepWithIdOnly = await prisma.campaignStep.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CampaignStepUpdateManyAndReturnArgs>(args: SelectSubset<T, CampaignStepUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CampaignStep.
+     * @param {CampaignStepUpsertArgs} args - Arguments to update or create a CampaignStep.
+     * @example
+     * // Update or create a CampaignStep
+     * const campaignStep = await prisma.campaignStep.upsert({
+     *   create: {
+     *     // ... data to create a CampaignStep
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CampaignStep we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CampaignStepUpsertArgs>(args: SelectSubset<T, CampaignStepUpsertArgs<ExtArgs>>): Prisma__CampaignStepClient<$Result.GetResult<Prisma.$CampaignStepPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CampaignSteps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepCountArgs} args - Arguments to filter CampaignSteps to count.
+     * @example
+     * // Count the number of CampaignSteps
+     * const count = await prisma.campaignStep.count({
+     *   where: {
+     *     // ... the filter for the CampaignSteps we want to count
+     *   }
+     * })
+    **/
+    count<T extends CampaignStepCountArgs>(
+      args?: Subset<T, CampaignStepCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CampaignStepCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CampaignStep.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CampaignStepAggregateArgs>(args: Subset<T, CampaignStepAggregateArgs>): Prisma.PrismaPromise<GetCampaignStepAggregateType<T>>
+
+    /**
+     * Group by CampaignStep.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CampaignStepGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CampaignStepGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CampaignStepGroupByArgs['orderBy'] }
+        : { orderBy?: CampaignStepGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CampaignStepGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCampaignStepGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CampaignStep model
+   */
+  readonly fields: CampaignStepFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CampaignStep.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CampaignStepClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    campaign<T extends CampaignDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CampaignDefaultArgs<ExtArgs>>): Prisma__CampaignClient<$Result.GetResult<Prisma.$CampaignPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CampaignStep model
+   */
+  interface CampaignStepFieldRefs {
+    readonly id: FieldRef<"CampaignStep", 'String'>
+    readonly campaignId: FieldRef<"CampaignStep", 'String'>
+    readonly stepNumber: FieldRef<"CampaignStep", 'Int'>
+    readonly messageTemplate: FieldRef<"CampaignStep", 'String'>
+    readonly mediaUrl: FieldRef<"CampaignStep", 'String'>
+    readonly mediaType: FieldRef<"CampaignStep", 'String'>
+    readonly delayHours: FieldRef<"CampaignStep", 'Float'>
+    readonly createdAt: FieldRef<"CampaignStep", 'DateTime'>
+    readonly updatedAt: FieldRef<"CampaignStep", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CampaignStep findUnique
+   */
+  export type CampaignStepFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter, which CampaignStep to fetch.
+     */
+    where: CampaignStepWhereUniqueInput
+  }
+
+  /**
+   * CampaignStep findUniqueOrThrow
+   */
+  export type CampaignStepFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter, which CampaignStep to fetch.
+     */
+    where: CampaignStepWhereUniqueInput
+  }
+
+  /**
+   * CampaignStep findFirst
+   */
+  export type CampaignStepFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter, which CampaignStep to fetch.
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CampaignSteps to fetch.
+     */
+    orderBy?: CampaignStepOrderByWithRelationInput | CampaignStepOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CampaignSteps.
+     */
+    cursor?: CampaignStepWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CampaignSteps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CampaignSteps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CampaignSteps.
+     */
+    distinct?: CampaignStepScalarFieldEnum | CampaignStepScalarFieldEnum[]
+  }
+
+  /**
+   * CampaignStep findFirstOrThrow
+   */
+  export type CampaignStepFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter, which CampaignStep to fetch.
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CampaignSteps to fetch.
+     */
+    orderBy?: CampaignStepOrderByWithRelationInput | CampaignStepOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CampaignSteps.
+     */
+    cursor?: CampaignStepWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CampaignSteps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CampaignSteps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CampaignSteps.
+     */
+    distinct?: CampaignStepScalarFieldEnum | CampaignStepScalarFieldEnum[]
+  }
+
+  /**
+   * CampaignStep findMany
+   */
+  export type CampaignStepFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter, which CampaignSteps to fetch.
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CampaignSteps to fetch.
+     */
+    orderBy?: CampaignStepOrderByWithRelationInput | CampaignStepOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CampaignSteps.
+     */
+    cursor?: CampaignStepWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CampaignSteps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CampaignSteps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CampaignSteps.
+     */
+    distinct?: CampaignStepScalarFieldEnum | CampaignStepScalarFieldEnum[]
+  }
+
+  /**
+   * CampaignStep create
+   */
+  export type CampaignStepCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CampaignStep.
+     */
+    data: XOR<CampaignStepCreateInput, CampaignStepUncheckedCreateInput>
+  }
+
+  /**
+   * CampaignStep createMany
+   */
+  export type CampaignStepCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CampaignSteps.
+     */
+    data: CampaignStepCreateManyInput | CampaignStepCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CampaignStep createManyAndReturn
+   */
+  export type CampaignStepCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * The data used to create many CampaignSteps.
+     */
+    data: CampaignStepCreateManyInput | CampaignStepCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CampaignStep update
+   */
+  export type CampaignStepUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CampaignStep.
+     */
+    data: XOR<CampaignStepUpdateInput, CampaignStepUncheckedUpdateInput>
+    /**
+     * Choose, which CampaignStep to update.
+     */
+    where: CampaignStepWhereUniqueInput
+  }
+
+  /**
+   * CampaignStep updateMany
+   */
+  export type CampaignStepUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CampaignSteps.
+     */
+    data: XOR<CampaignStepUpdateManyMutationInput, CampaignStepUncheckedUpdateManyInput>
+    /**
+     * Filter which CampaignSteps to update
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * Limit how many CampaignSteps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CampaignStep updateManyAndReturn
+   */
+  export type CampaignStepUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * The data used to update CampaignSteps.
+     */
+    data: XOR<CampaignStepUpdateManyMutationInput, CampaignStepUncheckedUpdateManyInput>
+    /**
+     * Filter which CampaignSteps to update
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * Limit how many CampaignSteps to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CampaignStep upsert
+   */
+  export type CampaignStepUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CampaignStep to update in case it exists.
+     */
+    where: CampaignStepWhereUniqueInput
+    /**
+     * In case the CampaignStep found by the `where` argument doesn't exist, create a new CampaignStep with this data.
+     */
+    create: XOR<CampaignStepCreateInput, CampaignStepUncheckedCreateInput>
+    /**
+     * In case the CampaignStep was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CampaignStepUpdateInput, CampaignStepUncheckedUpdateInput>
+  }
+
+  /**
+   * CampaignStep delete
+   */
+  export type CampaignStepDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+    /**
+     * Filter which CampaignStep to delete.
+     */
+    where: CampaignStepWhereUniqueInput
+  }
+
+  /**
+   * CampaignStep deleteMany
+   */
+  export type CampaignStepDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CampaignSteps to delete
+     */
+    where?: CampaignStepWhereInput
+    /**
+     * Limit how many CampaignSteps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CampaignStep without action
+   */
+  export type CampaignStepDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CampaignStep
+     */
+    select?: CampaignStepSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CampaignStep
+     */
+    omit?: CampaignStepOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CampaignStepInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model Lead
    */
 
   export type AggregateLead = {
     _count: LeadCountAggregateOutputType | null
+    _avg: LeadAvgAggregateOutputType | null
+    _sum: LeadSumAggregateOutputType | null
     _min: LeadMinAggregateOutputType | null
     _max: LeadMaxAggregateOutputType | null
+  }
+
+  export type LeadAvgAggregateOutputType = {
+    currentStepNumber: number | null
+  }
+
+  export type LeadSumAggregateOutputType = {
+    currentStepNumber: number | null
   }
 
   export type LeadMinAggregateOutputType = {
@@ -2322,6 +3704,8 @@ export namespace Prisma {
     status: string | null
     lastSentAt: Date | null
     errorMessage: string | null
+    currentStepNumber: number | null
+    repliedAt: Date | null
     createdAt: Date | null
   }
 
@@ -2333,6 +3717,8 @@ export namespace Prisma {
     status: string | null
     lastSentAt: Date | null
     errorMessage: string | null
+    currentStepNumber: number | null
+    repliedAt: Date | null
     createdAt: Date | null
   }
 
@@ -2344,10 +3730,20 @@ export namespace Prisma {
     status: number
     lastSentAt: number
     errorMessage: number
+    currentStepNumber: number
+    repliedAt: number
     createdAt: number
     _all: number
   }
 
+
+  export type LeadAvgAggregateInputType = {
+    currentStepNumber?: true
+  }
+
+  export type LeadSumAggregateInputType = {
+    currentStepNumber?: true
+  }
 
   export type LeadMinAggregateInputType = {
     id?: true
@@ -2357,6 +3753,8 @@ export namespace Prisma {
     status?: true
     lastSentAt?: true
     errorMessage?: true
+    currentStepNumber?: true
+    repliedAt?: true
     createdAt?: true
   }
 
@@ -2368,6 +3766,8 @@ export namespace Prisma {
     status?: true
     lastSentAt?: true
     errorMessage?: true
+    currentStepNumber?: true
+    repliedAt?: true
     createdAt?: true
   }
 
@@ -2379,6 +3779,8 @@ export namespace Prisma {
     status?: true
     lastSentAt?: true
     errorMessage?: true
+    currentStepNumber?: true
+    repliedAt?: true
     createdAt?: true
     _all?: true
   }
@@ -2421,6 +3823,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: LeadAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: LeadSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: LeadMinAggregateInputType
@@ -2451,6 +3865,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: LeadCountAggregateInputType | true
+    _avg?: LeadAvgAggregateInputType
+    _sum?: LeadSumAggregateInputType
     _min?: LeadMinAggregateInputType
     _max?: LeadMaxAggregateInputType
   }
@@ -2463,8 +3879,12 @@ export namespace Prisma {
     status: string
     lastSentAt: Date | null
     errorMessage: string | null
+    currentStepNumber: number
+    repliedAt: Date | null
     createdAt: Date
     _count: LeadCountAggregateOutputType | null
+    _avg: LeadAvgAggregateOutputType | null
+    _sum: LeadSumAggregateOutputType | null
     _min: LeadMinAggregateOutputType | null
     _max: LeadMaxAggregateOutputType | null
   }
@@ -2491,6 +3911,8 @@ export namespace Prisma {
     status?: boolean
     lastSentAt?: boolean
     errorMessage?: boolean
+    currentStepNumber?: boolean
+    repliedAt?: boolean
     createdAt?: boolean
     campaign?: boolean | CampaignDefaultArgs<ExtArgs>
     messageLogs?: boolean | Lead$messageLogsArgs<ExtArgs>
@@ -2505,6 +3927,8 @@ export namespace Prisma {
     status?: boolean
     lastSentAt?: boolean
     errorMessage?: boolean
+    currentStepNumber?: boolean
+    repliedAt?: boolean
     createdAt?: boolean
     campaign?: boolean | CampaignDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["lead"]>
@@ -2517,6 +3941,8 @@ export namespace Prisma {
     status?: boolean
     lastSentAt?: boolean
     errorMessage?: boolean
+    currentStepNumber?: boolean
+    repliedAt?: boolean
     createdAt?: boolean
     campaign?: boolean | CampaignDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["lead"]>
@@ -2529,10 +3955,12 @@ export namespace Prisma {
     status?: boolean
     lastSentAt?: boolean
     errorMessage?: boolean
+    currentStepNumber?: boolean
+    repliedAt?: boolean
     createdAt?: boolean
   }
 
-  export type LeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "campaignId" | "businessName" | "phoneNumber" | "status" | "lastSentAt" | "errorMessage" | "createdAt", ExtArgs["result"]["lead"]>
+  export type LeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "campaignId" | "businessName" | "phoneNumber" | "status" | "lastSentAt" | "errorMessage" | "currentStepNumber" | "repliedAt" | "createdAt", ExtArgs["result"]["lead"]>
   export type LeadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     campaign?: boolean | CampaignDefaultArgs<ExtArgs>
     messageLogs?: boolean | Lead$messageLogsArgs<ExtArgs>
@@ -2559,6 +3987,8 @@ export namespace Prisma {
       status: string
       lastSentAt: Date | null
       errorMessage: string | null
+      currentStepNumber: number
+      repliedAt: Date | null
       createdAt: Date
     }, ExtArgs["result"]["lead"]>
     composites: {}
@@ -2992,6 +4422,8 @@ export namespace Prisma {
     readonly status: FieldRef<"Lead", 'String'>
     readonly lastSentAt: FieldRef<"Lead", 'DateTime'>
     readonly errorMessage: FieldRef<"Lead", 'String'>
+    readonly currentStepNumber: FieldRef<"Lead", 'Int'>
+    readonly repliedAt: FieldRef<"Lead", 'DateTime'>
     readonly createdAt: FieldRef<"Lead", 'DateTime'>
   }
     
@@ -4513,6 +5945,1006 @@ export namespace Prisma {
 
 
   /**
+   * Model Template
+   */
+
+  export type AggregateTemplate = {
+    _count: TemplateCountAggregateOutputType | null
+    _min: TemplateMinAggregateOutputType | null
+    _max: TemplateMaxAggregateOutputType | null
+  }
+
+  export type TemplateMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    content: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TemplateMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    content: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TemplateCountAggregateOutputType = {
+    id: number
+    name: number
+    content: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type TemplateMinAggregateInputType = {
+    id?: true
+    name?: true
+    content?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TemplateMaxAggregateInputType = {
+    id?: true
+    name?: true
+    content?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TemplateCountAggregateInputType = {
+    id?: true
+    name?: true
+    content?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type TemplateAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Template to aggregate.
+     */
+    where?: TemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Templates to fetch.
+     */
+    orderBy?: TemplateOrderByWithRelationInput | TemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: TemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Templates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Templates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Templates
+    **/
+    _count?: true | TemplateCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: TemplateMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: TemplateMaxAggregateInputType
+  }
+
+  export type GetTemplateAggregateType<T extends TemplateAggregateArgs> = {
+        [P in keyof T & keyof AggregateTemplate]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateTemplate[P]>
+      : GetScalarType<T[P], AggregateTemplate[P]>
+  }
+
+
+
+
+  export type TemplateGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TemplateWhereInput
+    orderBy?: TemplateOrderByWithAggregationInput | TemplateOrderByWithAggregationInput[]
+    by: TemplateScalarFieldEnum[] | TemplateScalarFieldEnum
+    having?: TemplateScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: TemplateCountAggregateInputType | true
+    _min?: TemplateMinAggregateInputType
+    _max?: TemplateMaxAggregateInputType
+  }
+
+  export type TemplateGroupByOutputType = {
+    id: string
+    name: string
+    content: string
+    createdAt: Date
+    updatedAt: Date
+    _count: TemplateCountAggregateOutputType | null
+    _min: TemplateMinAggregateOutputType | null
+    _max: TemplateMaxAggregateOutputType | null
+  }
+
+  type GetTemplateGroupByPayload<T extends TemplateGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<TemplateGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof TemplateGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], TemplateGroupByOutputType[P]>
+            : GetScalarType<T[P], TemplateGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type TemplateSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    content?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["template"]>
+
+  export type TemplateSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    content?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["template"]>
+
+  export type TemplateSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    content?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["template"]>
+
+  export type TemplateSelectScalar = {
+    id?: boolean
+    name?: boolean
+    content?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type TemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "content" | "createdAt" | "updatedAt", ExtArgs["result"]["template"]>
+
+  export type $TemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Template"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      content: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["template"]>
+    composites: {}
+  }
+
+  type TemplateGetPayload<S extends boolean | null | undefined | TemplateDefaultArgs> = $Result.GetResult<Prisma.$TemplatePayload, S>
+
+  type TemplateCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<TemplateFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: TemplateCountAggregateInputType | true
+    }
+
+  export interface TemplateDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Template'], meta: { name: 'Template' } }
+    /**
+     * Find zero or one Template that matches the filter.
+     * @param {TemplateFindUniqueArgs} args - Arguments to find a Template
+     * @example
+     * // Get one Template
+     * const template = await prisma.template.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends TemplateFindUniqueArgs>(args: SelectSubset<T, TemplateFindUniqueArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Template that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {TemplateFindUniqueOrThrowArgs} args - Arguments to find a Template
+     * @example
+     * // Get one Template
+     * const template = await prisma.template.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends TemplateFindUniqueOrThrowArgs>(args: SelectSubset<T, TemplateFindUniqueOrThrowArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Template that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateFindFirstArgs} args - Arguments to find a Template
+     * @example
+     * // Get one Template
+     * const template = await prisma.template.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends TemplateFindFirstArgs>(args?: SelectSubset<T, TemplateFindFirstArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Template that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateFindFirstOrThrowArgs} args - Arguments to find a Template
+     * @example
+     * // Get one Template
+     * const template = await prisma.template.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends TemplateFindFirstOrThrowArgs>(args?: SelectSubset<T, TemplateFindFirstOrThrowArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Templates that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Templates
+     * const templates = await prisma.template.findMany()
+     * 
+     * // Get first 10 Templates
+     * const templates = await prisma.template.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const templateWithIdOnly = await prisma.template.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends TemplateFindManyArgs>(args?: SelectSubset<T, TemplateFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Template.
+     * @param {TemplateCreateArgs} args - Arguments to create a Template.
+     * @example
+     * // Create one Template
+     * const Template = await prisma.template.create({
+     *   data: {
+     *     // ... data to create a Template
+     *   }
+     * })
+     * 
+     */
+    create<T extends TemplateCreateArgs>(args: SelectSubset<T, TemplateCreateArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Templates.
+     * @param {TemplateCreateManyArgs} args - Arguments to create many Templates.
+     * @example
+     * // Create many Templates
+     * const template = await prisma.template.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends TemplateCreateManyArgs>(args?: SelectSubset<T, TemplateCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Templates and returns the data saved in the database.
+     * @param {TemplateCreateManyAndReturnArgs} args - Arguments to create many Templates.
+     * @example
+     * // Create many Templates
+     * const template = await prisma.template.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Templates and only return the `id`
+     * const templateWithIdOnly = await prisma.template.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends TemplateCreateManyAndReturnArgs>(args?: SelectSubset<T, TemplateCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Template.
+     * @param {TemplateDeleteArgs} args - Arguments to delete one Template.
+     * @example
+     * // Delete one Template
+     * const Template = await prisma.template.delete({
+     *   where: {
+     *     // ... filter to delete one Template
+     *   }
+     * })
+     * 
+     */
+    delete<T extends TemplateDeleteArgs>(args: SelectSubset<T, TemplateDeleteArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Template.
+     * @param {TemplateUpdateArgs} args - Arguments to update one Template.
+     * @example
+     * // Update one Template
+     * const template = await prisma.template.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends TemplateUpdateArgs>(args: SelectSubset<T, TemplateUpdateArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Templates.
+     * @param {TemplateDeleteManyArgs} args - Arguments to filter Templates to delete.
+     * @example
+     * // Delete a few Templates
+     * const { count } = await prisma.template.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends TemplateDeleteManyArgs>(args?: SelectSubset<T, TemplateDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Templates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Templates
+     * const template = await prisma.template.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends TemplateUpdateManyArgs>(args: SelectSubset<T, TemplateUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Templates and returns the data updated in the database.
+     * @param {TemplateUpdateManyAndReturnArgs} args - Arguments to update many Templates.
+     * @example
+     * // Update many Templates
+     * const template = await prisma.template.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Templates and only return the `id`
+     * const templateWithIdOnly = await prisma.template.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends TemplateUpdateManyAndReturnArgs>(args: SelectSubset<T, TemplateUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Template.
+     * @param {TemplateUpsertArgs} args - Arguments to update or create a Template.
+     * @example
+     * // Update or create a Template
+     * const template = await prisma.template.upsert({
+     *   create: {
+     *     // ... data to create a Template
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Template we want to update
+     *   }
+     * })
+     */
+    upsert<T extends TemplateUpsertArgs>(args: SelectSubset<T, TemplateUpsertArgs<ExtArgs>>): Prisma__TemplateClient<$Result.GetResult<Prisma.$TemplatePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Templates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateCountArgs} args - Arguments to filter Templates to count.
+     * @example
+     * // Count the number of Templates
+     * const count = await prisma.template.count({
+     *   where: {
+     *     // ... the filter for the Templates we want to count
+     *   }
+     * })
+    **/
+    count<T extends TemplateCountArgs>(
+      args?: Subset<T, TemplateCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], TemplateCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Template.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends TemplateAggregateArgs>(args: Subset<T, TemplateAggregateArgs>): Prisma.PrismaPromise<GetTemplateAggregateType<T>>
+
+    /**
+     * Group by Template.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TemplateGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends TemplateGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: TemplateGroupByArgs['orderBy'] }
+        : { orderBy?: TemplateGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, TemplateGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTemplateGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Template model
+   */
+  readonly fields: TemplateFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Template.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__TemplateClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Template model
+   */
+  interface TemplateFieldRefs {
+    readonly id: FieldRef<"Template", 'String'>
+    readonly name: FieldRef<"Template", 'String'>
+    readonly content: FieldRef<"Template", 'String'>
+    readonly createdAt: FieldRef<"Template", 'DateTime'>
+    readonly updatedAt: FieldRef<"Template", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Template findUnique
+   */
+  export type TemplateFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter, which Template to fetch.
+     */
+    where: TemplateWhereUniqueInput
+  }
+
+  /**
+   * Template findUniqueOrThrow
+   */
+  export type TemplateFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter, which Template to fetch.
+     */
+    where: TemplateWhereUniqueInput
+  }
+
+  /**
+   * Template findFirst
+   */
+  export type TemplateFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter, which Template to fetch.
+     */
+    where?: TemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Templates to fetch.
+     */
+    orderBy?: TemplateOrderByWithRelationInput | TemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Templates.
+     */
+    cursor?: TemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Templates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Templates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Templates.
+     */
+    distinct?: TemplateScalarFieldEnum | TemplateScalarFieldEnum[]
+  }
+
+  /**
+   * Template findFirstOrThrow
+   */
+  export type TemplateFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter, which Template to fetch.
+     */
+    where?: TemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Templates to fetch.
+     */
+    orderBy?: TemplateOrderByWithRelationInput | TemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Templates.
+     */
+    cursor?: TemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Templates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Templates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Templates.
+     */
+    distinct?: TemplateScalarFieldEnum | TemplateScalarFieldEnum[]
+  }
+
+  /**
+   * Template findMany
+   */
+  export type TemplateFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter, which Templates to fetch.
+     */
+    where?: TemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Templates to fetch.
+     */
+    orderBy?: TemplateOrderByWithRelationInput | TemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Templates.
+     */
+    cursor?: TemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Templates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Templates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Templates.
+     */
+    distinct?: TemplateScalarFieldEnum | TemplateScalarFieldEnum[]
+  }
+
+  /**
+   * Template create
+   */
+  export type TemplateCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * The data needed to create a Template.
+     */
+    data: XOR<TemplateCreateInput, TemplateUncheckedCreateInput>
+  }
+
+  /**
+   * Template createMany
+   */
+  export type TemplateCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Templates.
+     */
+    data: TemplateCreateManyInput | TemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Template createManyAndReturn
+   */
+  export type TemplateCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * The data used to create many Templates.
+     */
+    data: TemplateCreateManyInput | TemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Template update
+   */
+  export type TemplateUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * The data needed to update a Template.
+     */
+    data: XOR<TemplateUpdateInput, TemplateUncheckedUpdateInput>
+    /**
+     * Choose, which Template to update.
+     */
+    where: TemplateWhereUniqueInput
+  }
+
+  /**
+   * Template updateMany
+   */
+  export type TemplateUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Templates.
+     */
+    data: XOR<TemplateUpdateManyMutationInput, TemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which Templates to update
+     */
+    where?: TemplateWhereInput
+    /**
+     * Limit how many Templates to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Template updateManyAndReturn
+   */
+  export type TemplateUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * The data used to update Templates.
+     */
+    data: XOR<TemplateUpdateManyMutationInput, TemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which Templates to update
+     */
+    where?: TemplateWhereInput
+    /**
+     * Limit how many Templates to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Template upsert
+   */
+  export type TemplateUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * The filter to search for the Template to update in case it exists.
+     */
+    where: TemplateWhereUniqueInput
+    /**
+     * In case the Template found by the `where` argument doesn't exist, create a new Template with this data.
+     */
+    create: XOR<TemplateCreateInput, TemplateUncheckedCreateInput>
+    /**
+     * In case the Template was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<TemplateUpdateInput, TemplateUncheckedUpdateInput>
+  }
+
+  /**
+   * Template delete
+   */
+  export type TemplateDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+    /**
+     * Filter which Template to delete.
+     */
+    where: TemplateWhereUniqueInput
+  }
+
+  /**
+   * Template deleteMany
+   */
+  export type TemplateDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Templates to delete
+     */
+    where?: TemplateWhereInput
+    /**
+     * Limit how many Templates to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Template without action
+   */
+  export type TemplateDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Template
+     */
+    select?: TemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Template
+     */
+    omit?: TemplateOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -4543,6 +6975,21 @@ export namespace Prisma {
   export type CampaignScalarFieldEnum = (typeof CampaignScalarFieldEnum)[keyof typeof CampaignScalarFieldEnum]
 
 
+  export const CampaignStepScalarFieldEnum: {
+    id: 'id',
+    campaignId: 'campaignId',
+    stepNumber: 'stepNumber',
+    messageTemplate: 'messageTemplate',
+    mediaUrl: 'mediaUrl',
+    mediaType: 'mediaType',
+    delayHours: 'delayHours',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type CampaignStepScalarFieldEnum = (typeof CampaignStepScalarFieldEnum)[keyof typeof CampaignStepScalarFieldEnum]
+
+
   export const LeadScalarFieldEnum: {
     id: 'id',
     campaignId: 'campaignId',
@@ -4551,6 +6998,8 @@ export namespace Prisma {
     status: 'status',
     lastSentAt: 'lastSentAt',
     errorMessage: 'errorMessage',
+    currentStepNumber: 'currentStepNumber',
+    repliedAt: 'repliedAt',
     createdAt: 'createdAt'
   };
 
@@ -4567,6 +7016,17 @@ export namespace Prisma {
   };
 
   export type MessageLogScalarFieldEnum = (typeof MessageLogScalarFieldEnum)[keyof typeof MessageLogScalarFieldEnum]
+
+
+  export const TemplateScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    content: 'content',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type TemplateScalarFieldEnum = (typeof TemplateScalarFieldEnum)[keyof typeof TemplateScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -4673,6 +7133,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Campaign"> | Date | string
     updatedAt?: DateTimeFilter<"Campaign"> | Date | string
     leads?: LeadListRelationFilter
+    steps?: CampaignStepListRelationFilter
   }
 
   export type CampaignOrderByWithRelationInput = {
@@ -4688,6 +7149,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     leads?: LeadOrderByRelationAggregateInput
+    steps?: CampaignStepOrderByRelationAggregateInput
   }
 
   export type CampaignWhereUniqueInput = Prisma.AtLeast<{
@@ -4706,6 +7168,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Campaign"> | Date | string
     updatedAt?: DateTimeFilter<"Campaign"> | Date | string
     leads?: LeadListRelationFilter
+    steps?: CampaignStepListRelationFilter
   }, "id">
 
   export type CampaignOrderByWithAggregationInput = {
@@ -4744,6 +7207,84 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"Campaign"> | Date | string
   }
 
+  export type CampaignStepWhereInput = {
+    AND?: CampaignStepWhereInput | CampaignStepWhereInput[]
+    OR?: CampaignStepWhereInput[]
+    NOT?: CampaignStepWhereInput | CampaignStepWhereInput[]
+    id?: StringFilter<"CampaignStep"> | string
+    campaignId?: StringFilter<"CampaignStep"> | string
+    stepNumber?: IntFilter<"CampaignStep"> | number
+    messageTemplate?: StringFilter<"CampaignStep"> | string
+    mediaUrl?: StringNullableFilter<"CampaignStep"> | string | null
+    mediaType?: StringNullableFilter<"CampaignStep"> | string | null
+    delayHours?: FloatFilter<"CampaignStep"> | number
+    createdAt?: DateTimeFilter<"CampaignStep"> | Date | string
+    updatedAt?: DateTimeFilter<"CampaignStep"> | Date | string
+    campaign?: XOR<CampaignScalarRelationFilter, CampaignWhereInput>
+  }
+
+  export type CampaignStepOrderByWithRelationInput = {
+    id?: SortOrder
+    campaignId?: SortOrder
+    stepNumber?: SortOrder
+    messageTemplate?: SortOrder
+    mediaUrl?: SortOrderInput | SortOrder
+    mediaType?: SortOrderInput | SortOrder
+    delayHours?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    campaign?: CampaignOrderByWithRelationInput
+  }
+
+  export type CampaignStepWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    campaignId_stepNumber?: CampaignStepCampaignIdStepNumberCompoundUniqueInput
+    AND?: CampaignStepWhereInput | CampaignStepWhereInput[]
+    OR?: CampaignStepWhereInput[]
+    NOT?: CampaignStepWhereInput | CampaignStepWhereInput[]
+    campaignId?: StringFilter<"CampaignStep"> | string
+    stepNumber?: IntFilter<"CampaignStep"> | number
+    messageTemplate?: StringFilter<"CampaignStep"> | string
+    mediaUrl?: StringNullableFilter<"CampaignStep"> | string | null
+    mediaType?: StringNullableFilter<"CampaignStep"> | string | null
+    delayHours?: FloatFilter<"CampaignStep"> | number
+    createdAt?: DateTimeFilter<"CampaignStep"> | Date | string
+    updatedAt?: DateTimeFilter<"CampaignStep"> | Date | string
+    campaign?: XOR<CampaignScalarRelationFilter, CampaignWhereInput>
+  }, "id" | "campaignId_stepNumber">
+
+  export type CampaignStepOrderByWithAggregationInput = {
+    id?: SortOrder
+    campaignId?: SortOrder
+    stepNumber?: SortOrder
+    messageTemplate?: SortOrder
+    mediaUrl?: SortOrderInput | SortOrder
+    mediaType?: SortOrderInput | SortOrder
+    delayHours?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CampaignStepCountOrderByAggregateInput
+    _avg?: CampaignStepAvgOrderByAggregateInput
+    _max?: CampaignStepMaxOrderByAggregateInput
+    _min?: CampaignStepMinOrderByAggregateInput
+    _sum?: CampaignStepSumOrderByAggregateInput
+  }
+
+  export type CampaignStepScalarWhereWithAggregatesInput = {
+    AND?: CampaignStepScalarWhereWithAggregatesInput | CampaignStepScalarWhereWithAggregatesInput[]
+    OR?: CampaignStepScalarWhereWithAggregatesInput[]
+    NOT?: CampaignStepScalarWhereWithAggregatesInput | CampaignStepScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CampaignStep"> | string
+    campaignId?: StringWithAggregatesFilter<"CampaignStep"> | string
+    stepNumber?: IntWithAggregatesFilter<"CampaignStep"> | number
+    messageTemplate?: StringWithAggregatesFilter<"CampaignStep"> | string
+    mediaUrl?: StringNullableWithAggregatesFilter<"CampaignStep"> | string | null
+    mediaType?: StringNullableWithAggregatesFilter<"CampaignStep"> | string | null
+    delayHours?: FloatWithAggregatesFilter<"CampaignStep"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"CampaignStep"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"CampaignStep"> | Date | string
+  }
+
   export type LeadWhereInput = {
     AND?: LeadWhereInput | LeadWhereInput[]
     OR?: LeadWhereInput[]
@@ -4755,6 +7296,8 @@ export namespace Prisma {
     status?: StringFilter<"Lead"> | string
     lastSentAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     errorMessage?: StringNullableFilter<"Lead"> | string | null
+    currentStepNumber?: IntFilter<"Lead"> | number
+    repliedAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     createdAt?: DateTimeFilter<"Lead"> | Date | string
     campaign?: XOR<CampaignScalarRelationFilter, CampaignWhereInput>
     messageLogs?: MessageLogListRelationFilter
@@ -4768,6 +7311,8 @@ export namespace Prisma {
     status?: SortOrder
     lastSentAt?: SortOrderInput | SortOrder
     errorMessage?: SortOrderInput | SortOrder
+    currentStepNumber?: SortOrder
+    repliedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     campaign?: CampaignOrderByWithRelationInput
     messageLogs?: MessageLogOrderByRelationAggregateInput
@@ -4785,6 +7330,8 @@ export namespace Prisma {
     status?: StringFilter<"Lead"> | string
     lastSentAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     errorMessage?: StringNullableFilter<"Lead"> | string | null
+    currentStepNumber?: IntFilter<"Lead"> | number
+    repliedAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     createdAt?: DateTimeFilter<"Lead"> | Date | string
     campaign?: XOR<CampaignScalarRelationFilter, CampaignWhereInput>
     messageLogs?: MessageLogListRelationFilter
@@ -4798,10 +7345,14 @@ export namespace Prisma {
     status?: SortOrder
     lastSentAt?: SortOrderInput | SortOrder
     errorMessage?: SortOrderInput | SortOrder
+    currentStepNumber?: SortOrder
+    repliedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: LeadCountOrderByAggregateInput
+    _avg?: LeadAvgOrderByAggregateInput
     _max?: LeadMaxOrderByAggregateInput
     _min?: LeadMinOrderByAggregateInput
+    _sum?: LeadSumOrderByAggregateInput
   }
 
   export type LeadScalarWhereWithAggregatesInput = {
@@ -4815,6 +7366,8 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"Lead"> | string
     lastSentAt?: DateTimeNullableWithAggregatesFilter<"Lead"> | Date | string | null
     errorMessage?: StringNullableWithAggregatesFilter<"Lead"> | string | null
+    currentStepNumber?: IntWithAggregatesFilter<"Lead"> | number
+    repliedAt?: DateTimeNullableWithAggregatesFilter<"Lead"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Lead"> | Date | string
   }
 
@@ -4878,6 +7431,58 @@ export namespace Prisma {
     response?: StringNullableWithAggregatesFilter<"MessageLog"> | string | null
   }
 
+  export type TemplateWhereInput = {
+    AND?: TemplateWhereInput | TemplateWhereInput[]
+    OR?: TemplateWhereInput[]
+    NOT?: TemplateWhereInput | TemplateWhereInput[]
+    id?: StringFilter<"Template"> | string
+    name?: StringFilter<"Template"> | string
+    content?: StringFilter<"Template"> | string
+    createdAt?: DateTimeFilter<"Template"> | Date | string
+    updatedAt?: DateTimeFilter<"Template"> | Date | string
+  }
+
+  export type TemplateOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    content?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TemplateWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: TemplateWhereInput | TemplateWhereInput[]
+    OR?: TemplateWhereInput[]
+    NOT?: TemplateWhereInput | TemplateWhereInput[]
+    name?: StringFilter<"Template"> | string
+    content?: StringFilter<"Template"> | string
+    createdAt?: DateTimeFilter<"Template"> | Date | string
+    updatedAt?: DateTimeFilter<"Template"> | Date | string
+  }, "id">
+
+  export type TemplateOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    content?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: TemplateCountOrderByAggregateInput
+    _max?: TemplateMaxOrderByAggregateInput
+    _min?: TemplateMinOrderByAggregateInput
+  }
+
+  export type TemplateScalarWhereWithAggregatesInput = {
+    AND?: TemplateScalarWhereWithAggregatesInput | TemplateScalarWhereWithAggregatesInput[]
+    OR?: TemplateScalarWhereWithAggregatesInput[]
+    NOT?: TemplateScalarWhereWithAggregatesInput | TemplateScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Template"> | string
+    name?: StringWithAggregatesFilter<"Template"> | string
+    content?: StringWithAggregatesFilter<"Template"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Template"> | Date | string
+  }
+
   export type CampaignCreateInput = {
     id?: string
     name: string
@@ -4891,6 +7496,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     leads?: LeadCreateNestedManyWithoutCampaignInput
+    steps?: CampaignStepCreateNestedManyWithoutCampaignInput
   }
 
   export type CampaignUncheckedCreateInput = {
@@ -4906,6 +7512,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     leads?: LeadUncheckedCreateNestedManyWithoutCampaignInput
+    steps?: CampaignStepUncheckedCreateNestedManyWithoutCampaignInput
   }
 
   export type CampaignUpdateInput = {
@@ -4921,6 +7528,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leads?: LeadUpdateManyWithoutCampaignNestedInput
+    steps?: CampaignStepUpdateManyWithoutCampaignNestedInput
   }
 
   export type CampaignUncheckedUpdateInput = {
@@ -4936,6 +7544,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leads?: LeadUncheckedUpdateManyWithoutCampaignNestedInput
+    steps?: CampaignStepUncheckedUpdateManyWithoutCampaignNestedInput
   }
 
   export type CampaignCreateManyInput = {
@@ -4980,6 +7589,89 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type CampaignStepCreateInput = {
+    id?: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    campaign: CampaignCreateNestedOneWithoutStepsInput
+  }
+
+  export type CampaignStepUncheckedCreateInput = {
+    id?: string
+    campaignId: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CampaignStepUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    campaign?: CampaignUpdateOneRequiredWithoutStepsNestedInput
+  }
+
+  export type CampaignStepUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    campaignId?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CampaignStepCreateManyInput = {
+    id?: string
+    campaignId: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CampaignStepUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CampaignStepUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    campaignId?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type LeadCreateInput = {
     id?: string
     businessName: string
@@ -4987,6 +7679,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
     campaign: CampaignCreateNestedOneWithoutLeadsInput
     messageLogs?: MessageLogCreateNestedManyWithoutLeadInput
@@ -5000,6 +7694,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
     messageLogs?: MessageLogUncheckedCreateNestedManyWithoutLeadInput
   }
@@ -5011,6 +7707,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     campaign?: CampaignUpdateOneRequiredWithoutLeadsNestedInput
     messageLogs?: MessageLogUpdateManyWithoutLeadNestedInput
@@ -5024,6 +7722,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messageLogs?: MessageLogUncheckedUpdateManyWithoutLeadNestedInput
   }
@@ -5036,6 +7736,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
   }
 
@@ -5046,6 +7748,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -5057,6 +7761,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -5122,6 +7828,62 @@ export namespace Prisma {
     response?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type TemplateCreateInput = {
+    id?: string
+    name: string
+    content: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TemplateUncheckedCreateInput = {
+    id?: string
+    name: string
+    content: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TemplateUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TemplateUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TemplateCreateManyInput = {
+    id?: string
+    name: string
+    content: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TemplateUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TemplateUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -5180,12 +7942,22 @@ export namespace Prisma {
     none?: LeadWhereInput
   }
 
+  export type CampaignStepListRelationFilter = {
+    every?: CampaignStepWhereInput
+    some?: CampaignStepWhereInput
+    none?: CampaignStepWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
   }
 
   export type LeadOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CampaignStepOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -5309,6 +8081,89 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type FloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
+  export type CampaignScalarRelationFilter = {
+    is?: CampaignWhereInput
+    isNot?: CampaignWhereInput
+  }
+
+  export type CampaignStepCampaignIdStepNumberCompoundUniqueInput = {
+    campaignId: string
+    stepNumber: number
+  }
+
+  export type CampaignStepCountOrderByAggregateInput = {
+    id?: SortOrder
+    campaignId?: SortOrder
+    stepNumber?: SortOrder
+    messageTemplate?: SortOrder
+    mediaUrl?: SortOrder
+    mediaType?: SortOrder
+    delayHours?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CampaignStepAvgOrderByAggregateInput = {
+    stepNumber?: SortOrder
+    delayHours?: SortOrder
+  }
+
+  export type CampaignStepMaxOrderByAggregateInput = {
+    id?: SortOrder
+    campaignId?: SortOrder
+    stepNumber?: SortOrder
+    messageTemplate?: SortOrder
+    mediaUrl?: SortOrder
+    mediaType?: SortOrder
+    delayHours?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CampaignStepMinOrderByAggregateInput = {
+    id?: SortOrder
+    campaignId?: SortOrder
+    stepNumber?: SortOrder
+    messageTemplate?: SortOrder
+    mediaUrl?: SortOrder
+    mediaType?: SortOrder
+    delayHours?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CampaignStepSumOrderByAggregateInput = {
+    stepNumber?: SortOrder
+    delayHours?: SortOrder
+  }
+
+  export type FloatWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedFloatFilter<$PrismaModel>
+    _min?: NestedFloatFilter<$PrismaModel>
+    _max?: NestedFloatFilter<$PrismaModel>
+  }
+
   export type DateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -5318,11 +8173,6 @@ export namespace Prisma {
     gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
-  export type CampaignScalarRelationFilter = {
-    is?: CampaignWhereInput
-    isNot?: CampaignWhereInput
   }
 
   export type MessageLogListRelationFilter = {
@@ -5348,7 +8198,13 @@ export namespace Prisma {
     status?: SortOrder
     lastSentAt?: SortOrder
     errorMessage?: SortOrder
+    currentStepNumber?: SortOrder
+    repliedAt?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type LeadAvgOrderByAggregateInput = {
+    currentStepNumber?: SortOrder
   }
 
   export type LeadMaxOrderByAggregateInput = {
@@ -5359,6 +8215,8 @@ export namespace Prisma {
     status?: SortOrder
     lastSentAt?: SortOrder
     errorMessage?: SortOrder
+    currentStepNumber?: SortOrder
+    repliedAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -5370,7 +8228,13 @@ export namespace Prisma {
     status?: SortOrder
     lastSentAt?: SortOrder
     errorMessage?: SortOrder
+    currentStepNumber?: SortOrder
+    repliedAt?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type LeadSumOrderByAggregateInput = {
+    currentStepNumber?: SortOrder
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -5419,6 +8283,30 @@ export namespace Prisma {
     response?: SortOrder
   }
 
+  export type TemplateCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    content?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TemplateMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    content?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TemplateMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    content?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
   export type LeadCreateNestedManyWithoutCampaignInput = {
     create?: XOR<LeadCreateWithoutCampaignInput, LeadUncheckedCreateWithoutCampaignInput> | LeadCreateWithoutCampaignInput[] | LeadUncheckedCreateWithoutCampaignInput[]
     connectOrCreate?: LeadCreateOrConnectWithoutCampaignInput | LeadCreateOrConnectWithoutCampaignInput[]
@@ -5426,11 +8314,25 @@ export namespace Prisma {
     connect?: LeadWhereUniqueInput | LeadWhereUniqueInput[]
   }
 
+  export type CampaignStepCreateNestedManyWithoutCampaignInput = {
+    create?: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput> | CampaignStepCreateWithoutCampaignInput[] | CampaignStepUncheckedCreateWithoutCampaignInput[]
+    connectOrCreate?: CampaignStepCreateOrConnectWithoutCampaignInput | CampaignStepCreateOrConnectWithoutCampaignInput[]
+    createMany?: CampaignStepCreateManyCampaignInputEnvelope
+    connect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+  }
+
   export type LeadUncheckedCreateNestedManyWithoutCampaignInput = {
     create?: XOR<LeadCreateWithoutCampaignInput, LeadUncheckedCreateWithoutCampaignInput> | LeadCreateWithoutCampaignInput[] | LeadUncheckedCreateWithoutCampaignInput[]
     connectOrCreate?: LeadCreateOrConnectWithoutCampaignInput | LeadCreateOrConnectWithoutCampaignInput[]
     createMany?: LeadCreateManyCampaignInputEnvelope
     connect?: LeadWhereUniqueInput | LeadWhereUniqueInput[]
+  }
+
+  export type CampaignStepUncheckedCreateNestedManyWithoutCampaignInput = {
+    create?: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput> | CampaignStepCreateWithoutCampaignInput[] | CampaignStepUncheckedCreateWithoutCampaignInput[]
+    connectOrCreate?: CampaignStepCreateOrConnectWithoutCampaignInput | CampaignStepCreateOrConnectWithoutCampaignInput[]
+    createMany?: CampaignStepCreateManyCampaignInputEnvelope
+    connect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -5467,6 +8369,20 @@ export namespace Prisma {
     deleteMany?: LeadScalarWhereInput | LeadScalarWhereInput[]
   }
 
+  export type CampaignStepUpdateManyWithoutCampaignNestedInput = {
+    create?: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput> | CampaignStepCreateWithoutCampaignInput[] | CampaignStepUncheckedCreateWithoutCampaignInput[]
+    connectOrCreate?: CampaignStepCreateOrConnectWithoutCampaignInput | CampaignStepCreateOrConnectWithoutCampaignInput[]
+    upsert?: CampaignStepUpsertWithWhereUniqueWithoutCampaignInput | CampaignStepUpsertWithWhereUniqueWithoutCampaignInput[]
+    createMany?: CampaignStepCreateManyCampaignInputEnvelope
+    set?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    disconnect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    delete?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    connect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    update?: CampaignStepUpdateWithWhereUniqueWithoutCampaignInput | CampaignStepUpdateWithWhereUniqueWithoutCampaignInput[]
+    updateMany?: CampaignStepUpdateManyWithWhereWithoutCampaignInput | CampaignStepUpdateManyWithWhereWithoutCampaignInput[]
+    deleteMany?: CampaignStepScalarWhereInput | CampaignStepScalarWhereInput[]
+  }
+
   export type LeadUncheckedUpdateManyWithoutCampaignNestedInput = {
     create?: XOR<LeadCreateWithoutCampaignInput, LeadUncheckedCreateWithoutCampaignInput> | LeadCreateWithoutCampaignInput[] | LeadUncheckedCreateWithoutCampaignInput[]
     connectOrCreate?: LeadCreateOrConnectWithoutCampaignInput | LeadCreateOrConnectWithoutCampaignInput[]
@@ -5479,6 +8395,42 @@ export namespace Prisma {
     update?: LeadUpdateWithWhereUniqueWithoutCampaignInput | LeadUpdateWithWhereUniqueWithoutCampaignInput[]
     updateMany?: LeadUpdateManyWithWhereWithoutCampaignInput | LeadUpdateManyWithWhereWithoutCampaignInput[]
     deleteMany?: LeadScalarWhereInput | LeadScalarWhereInput[]
+  }
+
+  export type CampaignStepUncheckedUpdateManyWithoutCampaignNestedInput = {
+    create?: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput> | CampaignStepCreateWithoutCampaignInput[] | CampaignStepUncheckedCreateWithoutCampaignInput[]
+    connectOrCreate?: CampaignStepCreateOrConnectWithoutCampaignInput | CampaignStepCreateOrConnectWithoutCampaignInput[]
+    upsert?: CampaignStepUpsertWithWhereUniqueWithoutCampaignInput | CampaignStepUpsertWithWhereUniqueWithoutCampaignInput[]
+    createMany?: CampaignStepCreateManyCampaignInputEnvelope
+    set?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    disconnect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    delete?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    connect?: CampaignStepWhereUniqueInput | CampaignStepWhereUniqueInput[]
+    update?: CampaignStepUpdateWithWhereUniqueWithoutCampaignInput | CampaignStepUpdateWithWhereUniqueWithoutCampaignInput[]
+    updateMany?: CampaignStepUpdateManyWithWhereWithoutCampaignInput | CampaignStepUpdateManyWithWhereWithoutCampaignInput[]
+    deleteMany?: CampaignStepScalarWhereInput | CampaignStepScalarWhereInput[]
+  }
+
+  export type CampaignCreateNestedOneWithoutStepsInput = {
+    create?: XOR<CampaignCreateWithoutStepsInput, CampaignUncheckedCreateWithoutStepsInput>
+    connectOrCreate?: CampaignCreateOrConnectWithoutStepsInput
+    connect?: CampaignWhereUniqueInput
+  }
+
+  export type FloatFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type CampaignUpdateOneRequiredWithoutStepsNestedInput = {
+    create?: XOR<CampaignCreateWithoutStepsInput, CampaignUncheckedCreateWithoutStepsInput>
+    connectOrCreate?: CampaignCreateOrConnectWithoutStepsInput
+    upsert?: CampaignUpsertWithoutStepsInput
+    connect?: CampaignWhereUniqueInput
+    update?: XOR<XOR<CampaignUpdateToOneWithWhereWithoutStepsInput, CampaignUpdateWithoutStepsInput>, CampaignUncheckedUpdateWithoutStepsInput>
   }
 
   export type CampaignCreateNestedOneWithoutLeadsInput = {
@@ -5691,6 +8643,22 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedFloatFilter<$PrismaModel>
+    _min?: NestedFloatFilter<$PrismaModel>
+    _max?: NestedFloatFilter<$PrismaModel>
+  }
+
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -5723,6 +8691,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
     messageLogs?: MessageLogCreateNestedManyWithoutLeadInput
   }
@@ -5734,6 +8704,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
     messageLogs?: MessageLogUncheckedCreateNestedManyWithoutLeadInput
   }
@@ -5745,6 +8717,38 @@ export namespace Prisma {
 
   export type LeadCreateManyCampaignInputEnvelope = {
     data: LeadCreateManyCampaignInput | LeadCreateManyCampaignInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CampaignStepCreateWithoutCampaignInput = {
+    id?: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CampaignStepUncheckedCreateWithoutCampaignInput = {
+    id?: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CampaignStepCreateOrConnectWithoutCampaignInput = {
+    where: CampaignStepWhereUniqueInput
+    create: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput>
+  }
+
+  export type CampaignStepCreateManyCampaignInputEnvelope = {
+    data: CampaignStepCreateManyCampaignInput | CampaignStepCreateManyCampaignInput[]
     skipDuplicates?: boolean
   }
 
@@ -5775,7 +8779,116 @@ export namespace Prisma {
     status?: StringFilter<"Lead"> | string
     lastSentAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     errorMessage?: StringNullableFilter<"Lead"> | string | null
+    currentStepNumber?: IntFilter<"Lead"> | number
+    repliedAt?: DateTimeNullableFilter<"Lead"> | Date | string | null
     createdAt?: DateTimeFilter<"Lead"> | Date | string
+  }
+
+  export type CampaignStepUpsertWithWhereUniqueWithoutCampaignInput = {
+    where: CampaignStepWhereUniqueInput
+    update: XOR<CampaignStepUpdateWithoutCampaignInput, CampaignStepUncheckedUpdateWithoutCampaignInput>
+    create: XOR<CampaignStepCreateWithoutCampaignInput, CampaignStepUncheckedCreateWithoutCampaignInput>
+  }
+
+  export type CampaignStepUpdateWithWhereUniqueWithoutCampaignInput = {
+    where: CampaignStepWhereUniqueInput
+    data: XOR<CampaignStepUpdateWithoutCampaignInput, CampaignStepUncheckedUpdateWithoutCampaignInput>
+  }
+
+  export type CampaignStepUpdateManyWithWhereWithoutCampaignInput = {
+    where: CampaignStepScalarWhereInput
+    data: XOR<CampaignStepUpdateManyMutationInput, CampaignStepUncheckedUpdateManyWithoutCampaignInput>
+  }
+
+  export type CampaignStepScalarWhereInput = {
+    AND?: CampaignStepScalarWhereInput | CampaignStepScalarWhereInput[]
+    OR?: CampaignStepScalarWhereInput[]
+    NOT?: CampaignStepScalarWhereInput | CampaignStepScalarWhereInput[]
+    id?: StringFilter<"CampaignStep"> | string
+    campaignId?: StringFilter<"CampaignStep"> | string
+    stepNumber?: IntFilter<"CampaignStep"> | number
+    messageTemplate?: StringFilter<"CampaignStep"> | string
+    mediaUrl?: StringNullableFilter<"CampaignStep"> | string | null
+    mediaType?: StringNullableFilter<"CampaignStep"> | string | null
+    delayHours?: FloatFilter<"CampaignStep"> | number
+    createdAt?: DateTimeFilter<"CampaignStep"> | Date | string
+    updatedAt?: DateTimeFilter<"CampaignStep"> | Date | string
+  }
+
+  export type CampaignCreateWithoutStepsInput = {
+    id?: string
+    name: string
+    status?: string
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    dailyLimit?: number
+    minDelay?: number
+    maxDelay?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    leads?: LeadCreateNestedManyWithoutCampaignInput
+  }
+
+  export type CampaignUncheckedCreateWithoutStepsInput = {
+    id?: string
+    name: string
+    status?: string
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    dailyLimit?: number
+    minDelay?: number
+    maxDelay?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    leads?: LeadUncheckedCreateNestedManyWithoutCampaignInput
+  }
+
+  export type CampaignCreateOrConnectWithoutStepsInput = {
+    where: CampaignWhereUniqueInput
+    create: XOR<CampaignCreateWithoutStepsInput, CampaignUncheckedCreateWithoutStepsInput>
+  }
+
+  export type CampaignUpsertWithoutStepsInput = {
+    update: XOR<CampaignUpdateWithoutStepsInput, CampaignUncheckedUpdateWithoutStepsInput>
+    create: XOR<CampaignCreateWithoutStepsInput, CampaignUncheckedCreateWithoutStepsInput>
+    where?: CampaignWhereInput
+  }
+
+  export type CampaignUpdateToOneWithWhereWithoutStepsInput = {
+    where?: CampaignWhereInput
+    data: XOR<CampaignUpdateWithoutStepsInput, CampaignUncheckedUpdateWithoutStepsInput>
+  }
+
+  export type CampaignUpdateWithoutStepsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    dailyLimit?: IntFieldUpdateOperationsInput | number
+    minDelay?: IntFieldUpdateOperationsInput | number
+    maxDelay?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leads?: LeadUpdateManyWithoutCampaignNestedInput
+  }
+
+  export type CampaignUncheckedUpdateWithoutStepsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    dailyLimit?: IntFieldUpdateOperationsInput | number
+    minDelay?: IntFieldUpdateOperationsInput | number
+    maxDelay?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leads?: LeadUncheckedUpdateManyWithoutCampaignNestedInput
   }
 
   export type CampaignCreateWithoutLeadsInput = {
@@ -5790,6 +8903,7 @@ export namespace Prisma {
     maxDelay?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    steps?: CampaignStepCreateNestedManyWithoutCampaignInput
   }
 
   export type CampaignUncheckedCreateWithoutLeadsInput = {
@@ -5804,6 +8918,7 @@ export namespace Prisma {
     maxDelay?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    steps?: CampaignStepUncheckedCreateNestedManyWithoutCampaignInput
   }
 
   export type CampaignCreateOrConnectWithoutLeadsInput = {
@@ -5860,6 +8975,7 @@ export namespace Prisma {
     maxDelay?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    steps?: CampaignStepUpdateManyWithoutCampaignNestedInput
   }
 
   export type CampaignUncheckedUpdateWithoutLeadsInput = {
@@ -5874,6 +8990,7 @@ export namespace Prisma {
     maxDelay?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    steps?: CampaignStepUncheckedUpdateManyWithoutCampaignNestedInput
   }
 
   export type MessageLogUpsertWithWhereUniqueWithoutLeadInput = {
@@ -5911,6 +9028,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
     campaign: CampaignCreateNestedOneWithoutLeadsInput
   }
@@ -5923,6 +9042,8 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
   }
 
@@ -5949,6 +9070,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     campaign?: CampaignUpdateOneRequiredWithoutLeadsNestedInput
   }
@@ -5961,6 +9084,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -5971,7 +9096,20 @@ export namespace Prisma {
     status?: string
     lastSentAt?: Date | string | null
     errorMessage?: string | null
+    currentStepNumber?: number
+    repliedAt?: Date | string | null
     createdAt?: Date | string
+  }
+
+  export type CampaignStepCreateManyCampaignInput = {
+    id?: string
+    stepNumber: number
+    messageTemplate: string
+    mediaUrl?: string | null
+    mediaType?: string | null
+    delayHours?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type LeadUpdateWithoutCampaignInput = {
@@ -5981,6 +9119,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messageLogs?: MessageLogUpdateManyWithoutLeadNestedInput
   }
@@ -5992,6 +9132,8 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messageLogs?: MessageLogUncheckedUpdateManyWithoutLeadNestedInput
   }
@@ -6003,7 +9145,42 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    currentStepNumber?: IntFieldUpdateOperationsInput | number
+    repliedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CampaignStepUpdateWithoutCampaignInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CampaignStepUncheckedUpdateWithoutCampaignInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CampaignStepUncheckedUpdateManyWithoutCampaignInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    stepNumber?: IntFieldUpdateOperationsInput | number
+    messageTemplate?: StringFieldUpdateOperationsInput | string
+    mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaType?: NullableStringFieldUpdateOperationsInput | string | null
+    delayHours?: FloatFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type MessageLogCreateManyLeadInput = {

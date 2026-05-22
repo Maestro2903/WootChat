@@ -51,7 +51,12 @@ function getFollowupQueue(): Queue {
 /**
  * Process a message sending job.
  */
-export async function processMessage(job: Job<SendMessageJobData>): Promise<void> {
+export async function processMessage(job: Job<SendMessageJobData | { dummy: true; campaignId: string }>): Promise<void> {
+  if (job.name === 'wakeup') {
+    console.log(`⏰ Worker woken up for campaign ${job.data.campaignId}`);
+    return;
+  }
+
   const {
     leadId,
     campaignId,
@@ -65,7 +70,7 @@ export async function processMessage(job: Job<SendMessageJobData>): Promise<void
     maxDelay,
     isSingleSend,
     stepNumber = 0,
-  } = job.data;
+  } = job.data as SendMessageJobData;
 
   console.log(`📨 Processing job ${job.id} | Lead: ${businessName} (${phoneNumber}) | Step: ${stepNumber}`);
 
