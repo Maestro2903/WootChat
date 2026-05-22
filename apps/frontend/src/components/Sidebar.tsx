@@ -16,8 +16,11 @@ import {
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
 } from "lucide-react";
 import { getHealth } from "@/lib/api";
+import { createClient } from "@/utils/supabase/client";
+import { useRouter } from "next/navigation";
 
 const navItems = [
   {
@@ -59,13 +62,22 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [user, setUser] = useState<{ email: string } | null>(null);
   const [health, setHealth] = useState<{ connected: boolean; loading: boolean }>({
     connected: false,
     loading: true,
   });
 
   useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user?.email) {
+        setUser({ email: data.user.email });
+      }
+    });
+
     const checkHealth = async () => {
       try {
         const res = await getHealth();
@@ -94,11 +106,14 @@ export default function Sidebar() {
             aria-hidden="true"
             onClick={() => setIsCollapsed(!isCollapsed)}
           >
-            <img src="/logo.svg" alt="Woot Logo" className="w-full h-full object-contain" />
+            <img src="/logo.svg" alt="WootChat Logo" className="w-full h-full object-contain" />
           </div>
           {!isCollapsed && (
-            <div className="transition-opacity duration-300">
-              <p className="text-sm font-semibold text-[#191919] leading-tight whitespace-nowrap">Woot</p>
+            <div className="flex-1 min-w-0 transition-opacity duration-300 ml-3">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-semibold text-[#191919] leading-tight whitespace-nowrap">WootChat</p>
+                <span className="bg-[#f05a3b]/10 text-[#f05a3b] text-[10px] font-bold px-1.5 py-0.5 rounded-sm uppercase tracking-wider">Internal</span>
+              </div>
               <p className="text-[10px] text-[#6b6b6b] font-medium whitespace-nowrap">WhatsApp CRM</p>
             </div>
           )}
@@ -142,7 +157,32 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom Status & Toggle */}
-      <div className={`py-4 space-y-1 ${isCollapsed ? "px-2" : "px-3"}`}>
+      <div className={`py-4 flex flex-col gap-2 ${isCollapsed ? "px-2" : "px-3"}`}>
+        {/* User Profile */}
+        {user && (
+          <div className={`flex items-center rounded-xl transition-all duration-200 border border-[#e5e3df]/40 bg-[#faf9f7] ${isCollapsed ? "justify-center p-2" : "p-2 gap-3"}`}>
+            <div className="w-8 h-8 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+              {user.email.charAt(0).toUpperCase()}
+            </div>
+            {!isCollapsed && (
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-medium text-[#191919] truncate leading-tight" title={user.email}>{user.email}</p>
+                <button 
+                  onClick={async () => {
+                    const supabase = createClient();
+                    await supabase.auth.signOut();
+                    router.push('/login');
+                  }}
+                  className="text-[11px] text-[#6b6b6b] hover:text-red-500 font-medium mt-0.5 flex items-center gap-1 transition-colors"
+                >
+                  <LogOut size={10} />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Toggle Button */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}

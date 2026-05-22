@@ -1,13 +1,33 @@
+import { createClient } from '@/utils/supabase/client';
+import { toCamelCase, toSnakeCase } from './dbMapping';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
+  
+  // Phase A: Auth Hardening - Inject JWT safely without breaking existing anonymous flow
+  let token = null;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getSession();
+    token = data.session?.access_token;
+  } catch (err) {
+    // Ignore error if client not ready or SSR
+  }
+
+  const headers: HeadersInit = {
+    ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...options?.headers,
+  };
+
+  if (token) {
+    (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
+  }
+
   const res = await fetch(url, {
     ...options,
-    headers: {
-      ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...options?.headers,
-    },
+    headers,
   });
 
   const json = await res.json();
@@ -181,35 +201,85 @@ export async function getHealth() {
 }
 
 // ──────────────────────────────────────────
-// Templates API
+// Templates API (Direct Supabase)
 // ──────────────────────────────────────────
 
 export async function getTemplates() {
-  return fetchAPI<Template[]>('/api/templates');
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { data, error } = await supabase
+    .from('templates')
+    .select('*')
+    .eq('owner_id', user.id)
+    .order('updated_at', { ascending: false });
+
+  if (error) throw error;
+  return { success: true, data: toCamelCase(data) };
 }
 
 export async function getTemplate(id: string) {
-  return fetchAPI<Template>(`/api/templates/${id}`);
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { data, error } = await supabase
+    .from('templates')
+    .select('*')
+    .eq('id', id)
+    .eq('owner_id', user.id)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return { success: true, data: data ? toCamelCase(data) : null };
 }
 
 export async function createTemplate(data: { name: string; content: string }) {
-  return fetchAPI<Template>('/api/templates', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { data: result, error } = await supabase
+    .from('templates')
+    .insert(toSnakeCase({ ...data, ownerId: user.id }))
+    .select()
+    .single();
+
+  if (error) throw error;
+  return { success: true, data: toCamelCase(result) };
 }
 
 export async function updateTemplate(id: string, data: { name?: string; content?: string }) {
-  return fetchAPI<Template>(`/api/templates/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { data: result, error } = await supabase
+    .from('templates')
+    .update(toSnakeCase(data))
+    .eq('id', id)
+    .eq('owner_id', user.id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return { success: true, data: toCamelCase(result) };
 }
 
 export async function deleteTemplate(id: string) {
-  return fetchAPI<{ success: boolean }>(`/api/templates/${id}`, {
-    method: 'DELETE',
-  });
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { error } = await supabase
+    .from('templates')
+    .delete()
+    .eq('id', id)
+    .eq('owner_id', user.id);
+
+  if (error) throw error;
+  return { success: true };
 }
 
 // ──────────────────────────────────────────

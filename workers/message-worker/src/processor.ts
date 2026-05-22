@@ -1,6 +1,6 @@
 import { Job, Queue } from 'bullmq';
 import IORedis from 'ioredis';
-import { prisma } from './database';
+import { getSupabaseAdmin } from './supabase';
 import {
   isWithinWorkingHours,
   msUntilNextWorkingHour,
@@ -16,6 +16,8 @@ const EVOLUTION_INSTANCE_NAME = process.env.EVOLUTION_INSTANCE_NAME || 'outreach
 
 const REDIS_HOST = process.env.REDIS_HOST || 'localhost';
 const REDIS_PORT = parseInt(process.env.REDIS_PORT || '6379', 10);
+const REDIS_USERNAME = process.env.REDIS_USERNAME;
+const REDIS_PASSWORD = process.env.REDIS_PASSWORD;
 const QUEUE_NAME = 'message-sending';
 
 interface SendMessageJobData {
@@ -41,6 +43,8 @@ function getFollowupQueue(): Queue {
     const connection = new IORedis({
       host: REDIS_HOST,
       port: REDIS_PORT,
+      username: REDIS_USERNAME,
+      password: REDIS_PASSWORD,
       maxRetriesPerRequest: null,
     });
     _followupQueue = new Queue(QUEUE_NAME, { connection });
@@ -72,13 +76,16 @@ export async function processMessage(job: Job<SendMessageJobData | { dummy: true
     stepNumber = 0,
   } = job.data as SendMessageJobData;
 
+  const supabase = getSupabaseAdmin()!;
+
   console.log(`📨 Processing job ${job.id} | Lead: ${businessName} (${phoneNumber}) | Step: ${stepNumber}`);
 
   // ─── Step 1: Check if campaign is still running ───
-  const campaign = await prisma.campaign.findUnique({
-    where: { id: campaignId },
-    select: { status: true },
-  });
+  const { data: campaign } = await supabase
+    .from('campaigns')
+    .select('status')
+    .eq('id', campaignId)
+    .single();
 
   if (!isSingleSend && (!campaign || campaign.status !== 'running')) {
     console.log(`⏸️  Campaign ${campaignId} is not running. Skipping.`);
@@ -86,10 +93,11 @@ export async function processMessage(job: Job<SendMessageJobData | { dummy: true
   }
 
   // ─── Step 2: Check if lead has already replied (abort follow-up chain) ───
-  const lead = await prisma.lead.findUnique({
-    where: { id: leadId },
-    select: { status: true, currentStepNumber: true },
-  });
+  const { data: lead } = await supabase
+    .from('leads')
+    .select('status, current_step_number')
+    .eq('id', leadId)
+    .single();
 
   if (lead?.status === 'replied') {
     console.log(`💬 Lead ${leadId} has replied. Aborting follow-up chain.`);
@@ -97,7 +105,7 @@ export async function processMessage(job: Job<SendMessageJobData | { dummy: true
   }
 
   // ─── Step 3: Duplicate check — skip if this step was already processed ───
-  if (lead && lead.currentStepNumber > stepNumber) {
+  if (lead && lead.current_step_number > stepNumber) {
     console.log(`✅ Lead ${leadId} already processed step ${stepNumber}. Skipping.`);
     return;
   }
@@ -141,26 +149,22 @@ export async function processMessage(job: Job<SendMessageJobData | { dummy: true
   }
 
   // ─── Step 8: Log the result ───
-  await prisma.messageLog.create({
-    data: {
-      leadId,
-      message,
-      status: result.success ? 'sent' : 'failed',
-      response: JSON.stringify(result.response || result.error),
-    },
+  await supabase.from('message_logs').insert({
+    lead_id: leadId,
+    message,
+    status: result.success ? 'sent' : 'failed',
+    response: JSON.stringify(result.response || result.error),
   });
 
   // ─── Step 9: Update lead status ───
   if (result.success) {
-    await prisma.lead.update({
-      where: { id: leadId },
-      data: {
-        status: 'sent',
-        lastSentAt: new Date(),
-        errorMessage: null,
-        currentStepNumber: stepNumber,
-      },
-    });
+    await supabase.from('leads').update({
+      status: 'sent',
+      last_sent_at: new Date().toISOString(),
+      error_message: null,
+      current_step_number: stepNumber,
+    }).eq('id', leadId);
+    
     console.log(`✅ Message sent to ${businessName} (${phoneNumber}) — Step ${stepNumber}`);
 
     // ─── Step 10: Schedule next follow-up step if one exists ───
@@ -177,13 +181,11 @@ export async function processMessage(job: Job<SendMessageJobData | { dummy: true
       });
     }
   } else {
-    await prisma.lead.update({
-      where: { id: leadId },
-      data: {
-        status: 'failed',
-        errorMessage: result.error || 'Unknown error',
-      },
-    });
+    await supabase.from('leads').update({
+      status: 'failed',
+      error_message: result.error || 'Unknown error',
+    }).eq('id', leadId);
+    
     console.error(`❌ Failed to send to ${businessName}: ${result.error}`);
     throw new Error(result.error);
   }
@@ -205,15 +207,14 @@ async function scheduleNextStep(params: {
   const { leadId, campaignId, businessName, phoneNumber, dailyLimit, minDelay, maxDelay, currentStepNumber } = params;
 
   const nextStepNumber = currentStepNumber + 1;
+  const supabase = getSupabaseAdmin()!;
 
-  const nextStep = await prisma.campaignStep.findUnique({
-    where: {
-      campaignId_stepNumber: {
-        campaignId,
-        stepNumber: nextStepNumber,
-      },
-    },
-  });
+  const { data: nextStep } = await supabase
+    .from('campaign_steps')
+    .select('*')
+    .eq('campaign_id', campaignId)
+    .eq('step_number', nextStepNumber)
+    .single();
 
   if (!nextStep) {
     console.log(`🏁 No further steps for lead ${leadId} after step ${currentStepNumber}.`);
@@ -221,7 +222,7 @@ async function scheduleNextStep(params: {
   }
 
   // Base delay: the configured hours for this step
-  const baseDelayMs = nextStep.delayHours * 3_600_000;
+  const baseDelayMs = nextStep.delay_hours * 3_600_000;
   // Add safety jitter on top (minDelay..maxDelay seconds)
   const jitterMs = getRandomDelay(minDelay, maxDelay);
   const totalDelay = baseDelayMs + jitterMs;
@@ -231,9 +232,9 @@ async function scheduleNextStep(params: {
     campaignId,
     businessName,
     phoneNumber,
-    messageTemplate: nextStep.messageTemplate,
-    mediaUrl: nextStep.mediaUrl,
-    mediaType: nextStep.mediaType,
+    messageTemplate: nextStep.message_template,
+    mediaUrl: nextStep.media_url,
+    mediaType: nextStep.media_type,
     dailyLimit,
     minDelay,
     maxDelay,

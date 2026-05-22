@@ -1,10 +1,11 @@
-import { prisma } from '../config/database';
+import { getSupabaseAdmin } from '../config/supabase';
 import { createError } from '../middleware/errorHandler';
 import csvParser from 'csv-parser';
 import { Readable } from 'stream';
-import fs from 'fs';
 import { messageQueue } from '../config/queue';
 import type { SendMessageJobData } from '@outreach/shared';
+import { uploadMedia } from './storageService';
+import { toCamelCase, toSnakeCase } from '../utils/dbMapping';
 const PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
 
 interface CSVRow {
@@ -23,8 +24,9 @@ interface ValidationResult {
  * Parse and upload leads from a CSV file.
  */
 export async function uploadLeads(
+  ownerId: string,
   campaignId: string,
-  csvFilePath: string,
+  csvFileBuffer: Buffer,
   mediaFile?: Express.Multer.File
 ): Promise<{
   inserted: number;
@@ -32,59 +34,69 @@ export async function uploadLeads(
   invalid: { row: number; reason: string }[];
   mediaUrl?: string;
 }> {
+  const supabase = getSupabaseAdmin()!;
+
   // Verify campaign exists
-  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
-  if (!campaign) {
+  const { data: campaign, error: campaignError } = await supabase
+    .from('campaigns')
+    .select('id')
+    .eq('id', campaignId)
+    .eq('owner_id', ownerId)
+    .single();
+
+  if (campaignError || !campaign) {
     throw createError('Campaign not found', 404);
   }
 
   // Parse CSV
-  const validation = await parseCSV(csvFilePath);
+  const validation = await parseCSV(csvFileBuffer);
 
   if (validation.valid.length === 0) {
     throw createError('No valid leads found in CSV', 400);
   }
 
   // Check for existing leads in this campaign (prevent duplicates)
-  const existingPhones = await prisma.lead.findMany({
-    where: { campaignId },
-    select: { phoneNumber: true },
-  });
-  const existingSet = new Set(existingPhones.map((l) => l.phoneNumber));
+  const { data: existingPhones, error: fetchError } = await supabase
+    .from('leads')
+    .select('phone_number')
+    .eq('campaign_id', campaignId);
+
+  if (fetchError) throw fetchError;
+
+  const existingSet = new Set((existingPhones || []).map((l) => l.phone_number));
 
   const newLeads = validation.valid.filter((l) => !existingSet.has(l.phoneNumber));
   const skippedDuplicates = validation.valid.length - newLeads.length;
 
   // Bulk insert leads
   if (newLeads.length > 0) {
-    await prisma.lead.createMany({
-      data: newLeads.map((lead) => ({
+    const { error: insertError } = await supabase.from('leads').insert(
+      newLeads.map((lead) => toSnakeCase({
+        ownerId,
         campaignId,
         businessName: lead.businessName,
         phoneNumber: lead.phoneNumber,
         status: 'pending',
-      })),
-      skipDuplicates: true,
-    });
+      }))
+    );
+    if (insertError) throw insertError;
   }
 
   // Handle media upload
   let mediaUrl: string | undefined;
   if (mediaFile) {
-    mediaUrl = `/uploads/${mediaFile.filename}`;
+    mediaUrl = await uploadMedia(
+      mediaFile.buffer,
+      mediaFile.originalname,
+      mediaFile.mimetype,
+      ownerId
+    );
     const mediaType = mediaFile.mimetype.startsWith('image/') ? 'image' : 'document';
 
-    await prisma.campaign.update({
-      where: { id: campaignId },
-      data: { mediaUrl, mediaType },
-    });
-  }
-
-  // Clean up CSV file after parsing
-  try {
-    fs.unlinkSync(csvFilePath);
-  } catch {
-    // Ignore cleanup errors
+    await supabase
+      .from('campaigns')
+      .update({ media_url: mediaUrl, media_type: mediaType })
+      .eq('id', campaignId);
   }
 
   return {
@@ -99,24 +111,28 @@ export async function uploadLeads(
  * Get leads for a campaign with pagination.
  */
 export async function getLeadsByCampaign(
+  ownerId: string,
   campaignId: string,
   page: number = 1,
   limit: number = 50
 ) {
   const skip = (page - 1) * limit;
+  const supabase = getSupabaseAdmin()!;
 
-  const [leads, total] = await Promise.all([
-    prisma.lead.findMany({
-      where: { campaignId },
-      orderBy: { createdAt: 'asc' },
-      skip,
-      take: limit,
-    }),
-    prisma.lead.count({ where: { campaignId } }),
-  ]);
+  const { data: leads, count, error } = await supabase
+    .from('leads')
+    .select('*', { count: 'exact' })
+    .eq('campaign_id', campaignId)
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: true })
+    .range(skip, skip + limit - 1);
+
+  if (error) throw error;
+
+  const total = count || 0;
 
   return {
-    data: leads,
+    data: toCamelCase(leads || []),
     total,
     page,
     limit,
@@ -128,38 +144,36 @@ export async function getLeadsByCampaign(
  * Get all leads globally with pagination and search.
  */
 export async function getAllLeads(
+  ownerId: string,
   page: number = 1,
   limit: number = 50,
   searchQuery?: string
 ) {
   const skip = (page - 1) * limit;
+  const supabase = getSupabaseAdmin()!;
 
-  const whereClause = searchQuery
-    ? {
-        OR: [
-          { businessName: { contains: searchQuery, mode: 'insensitive' as any } },
-          { phoneNumber: { contains: searchQuery } },
-        ],
-      }
-    : {};
+  let query = supabase
+    .from('leads')
+    .select(`
+      *,
+      campaign:campaigns(name)
+    `, { count: 'exact' })
+    .eq('owner_id', ownerId);
 
-  const [leads, total] = await Promise.all([
-    prisma.lead.findMany({
-      where: whereClause,
-      include: {
-        campaign: {
-          select: { name: true }
-        }
-      },
-      orderBy: { createdAt: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.lead.count({ where: whereClause }),
-  ]);
+  if (searchQuery) {
+    query = query.or(`business_name.ilike.%${searchQuery}%,phone_number.ilike.%${searchQuery}%`);
+  }
+
+  const { data: leads, count, error } = await query
+    .order('created_at', { ascending: false })
+    .range(skip, skip + limit - 1);
+
+  if (error) throw error;
+
+  const total = count || 0;
 
   return {
-    data: leads,
+    data: toCamelCase(leads || []),
     total,
     page,
     limit,
@@ -170,7 +184,7 @@ export async function getAllLeads(
 /**
  * Parse a CSV file and validate rows.
  */
-async function parseCSV(filePath: string): Promise<ValidationResult> {
+async function parseCSV(fileBuffer: Buffer): Promise<ValidationResult> {
   return new Promise((resolve, reject) => {
     const valid: { businessName: string; phoneNumber: string }[] = [];
     const invalid: { row: number; reason: string; data: Record<string, string> }[] = [];
@@ -178,7 +192,7 @@ async function parseCSV(filePath: string): Promise<ValidationResult> {
     let rowNum = 0;
     let duplicates = 0;
 
-    const stream = fs.createReadStream(filePath);
+    const stream = Readable.from(fileBuffer);
 
     stream
       .pipe(csvParser())
@@ -241,13 +255,17 @@ function normalizePhone(phone: string): string {
 /**
  * Send an individual lead (bypass bulk scheduling).
  */
-export async function sendLead(leadId: string, force: boolean = false) {
-  const lead = await prisma.lead.findUnique({
-    where: { id: leadId },
-    include: { campaign: true },
-  });
+export async function sendLead(ownerId: string, leadId: string, force: boolean = false) {
+  const supabase = getSupabaseAdmin()!;
 
-  if (!lead) {
+  const { data: lead, error: leadError } = await supabase
+    .from('leads')
+    .select(`*, campaign:campaigns(*)`)
+    .eq('id', leadId)
+    .eq('owner_id', ownerId)
+    .single();
+
+  if (leadError || !lead) {
     throw createError('Lead not found', 404);
   }
 
@@ -260,27 +278,28 @@ export async function sendLead(leadId: string, force: boolean = false) {
   }
 
   // Update lead status
-  await prisma.lead.update({
-    where: { id: leadId },
-    data: { status: 'queued', errorMessage: null },
-  });
+  await supabase
+    .from('leads')
+    .update({ status: 'queued', error_message: null })
+    .eq('id', leadId);
+
+  const campaign = lead.campaign;
 
   // Create job payload
   const jobData: SendMessageJobData = {
     leadId: lead.id,
-    campaignId: lead.campaignId,
-    businessName: lead.businessName,
-    phoneNumber: lead.phoneNumber,
-    messageTemplate: lead.campaign.messageTemplate,
-    mediaUrl: lead.campaign.mediaUrl,
-    mediaType: lead.campaign.mediaType,
-    dailyLimit: lead.campaign.dailyLimit,
-    minDelay: lead.campaign.minDelay,
-    maxDelay: lead.campaign.maxDelay,
+    campaignId: campaign.id,
+    businessName: lead.business_name,
+    phoneNumber: lead.phone_number,
+    messageTemplate: campaign.message_template,
+    mediaUrl: campaign.media_url,
+    mediaType: campaign.media_type,
+    dailyLimit: campaign.daily_limit,
+    minDelay: campaign.min_delay,
+    maxDelay: campaign.max_delay,
     isSingleSend: true,
   };
 
-  // Enqueue with a small random delay within safety bounds (e.g., 5-15s for single sends to feel responsive but not instant spam)
   const delay = (Math.floor(Math.random() * (15 - 5 + 1)) + 5) * 1000;
 
   await messageQueue.add(`send-${lead.id}-single`, jobData, {
@@ -294,14 +313,21 @@ export async function sendLead(leadId: string, force: boolean = false) {
 /**
  * Delete an individual lead.
  */
-export async function deleteLead(leadId: string) {
-  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
-  if (!lead) {
+export async function deleteLead(ownerId: string, leadId: string) {
+  const supabase = getSupabaseAdmin()!;
+
+  const { data: lead, error } = await supabase
+    .from('leads')
+    .select('id')
+    .eq('id', leadId)
+    .eq('owner_id', ownerId)
+    .single();
+
+  if (error || !lead) {
     throw createError('Lead not found', 404);
   }
 
-  // Optional: could also check if it's currently running/queued
-  await prisma.lead.delete({ where: { id: leadId } });
+  await supabase.from('leads').delete().eq('id', leadId);
   
   return { deleted: true, leadId };
 }

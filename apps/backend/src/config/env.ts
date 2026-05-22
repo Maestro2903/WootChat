@@ -9,12 +9,22 @@ export const env = {
   port: parseInt(process.env.BACKEND_PORT || '3001', 10),
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
 
-  // Database
+  // Database — active connection string
+  // To cut over to Supabase PostgreSQL, change DATABASE_URL in .env to the Supabase pooler URL.
+  // The codebase requires no further changes for that cutover.
   databaseUrl: process.env.DATABASE_URL || 'postgresql://outreach:outreach@localhost:5432/outreach_db',
+
+  // Supabase project config (used by auth middleware)
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+  supabasePublishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '',
+  // Service role key — used ONLY for server-side admin operations. Never exposed to frontend.
+  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
 
   // Redis
   redisHost: process.env.REDIS_HOST || 'localhost',
   redisPort: parseInt(process.env.REDIS_PORT || '6379', 10),
+  redisUsername: process.env.REDIS_USERNAME,
+  redisPassword: process.env.REDIS_PASSWORD,
 
   // Evolution API
   evolutionApiUrl: process.env.EVOLUTION_API_URL || 'http://localhost:8080',

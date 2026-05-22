@@ -1,9 +1,7 @@
-import { prisma } from './database';
+import { getSupabaseAdmin } from './supabase';
 
 const WORKING_HOUR_START = parseInt(process.env.WORKING_HOUR_START || '7', 10);
 const WORKING_HOUR_END = parseInt(process.env.WORKING_HOUR_END || '23', 10);
-
-
 
 /**
  * Check if current time is within allowed sending hours.
@@ -37,17 +35,15 @@ export async function getDailySentCount(campaignId: string): Promise<number> {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  const count = await prisma.lead.count({
-    where: {
-      campaignId,
-      status: 'sent',
-      lastSentAt: {
-        gte: startOfDay,
-      },
-    },
-  });
+  const supabase = getSupabaseAdmin()!;
+  const { count } = await supabase
+    .from('leads')
+    .select('*', { count: 'exact', head: true })
+    .eq('campaign_id', campaignId)
+    .eq('status', 'sent')
+    .gte('last_sent_at', startOfDay.toISOString());
 
-  return count;
+  return count || 0;
 }
 
 /**
@@ -89,10 +85,13 @@ export function getRandomDelay(min: number, max: number): number {
  * Check if this lead has already been sent a message (duplicate prevention).
  */
 export async function hasAlreadyBeenSent(leadId: string): Promise<boolean> {
-  const lead = await prisma.lead.findUnique({
-    where: { id: leadId },
-    select: { status: true },
-  });
+  const supabase = getSupabaseAdmin()!;
+  const { data: lead } = await supabase
+    .from('leads')
+    .select('status')
+    .eq('id', leadId)
+    .single();
+    
   return lead?.status === 'sent';
 }
 

@@ -4,6 +4,8 @@ import { env } from './env';
 export const redisConnection = new IORedis({
   host: env.redisHost,
   port: env.redisPort,
+  username: env.redisUsername,
+  password: env.redisPassword,
   maxRetriesPerRequest: null, // Required by BullMQ
 });
 

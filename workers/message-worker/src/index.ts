@@ -3,12 +3,21 @@ import path from 'path';
 import { Worker, QueueEvents } from 'bullmq';
 import IORedis from 'ioredis';
 import { processMessage } from './processor';
+import { checkDatabaseConnection } from './database';
 
 // Load environment from project root
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
+// Wait for database connection before proceeding
+checkDatabaseConnection().catch(err => {
+  console.error('Fatal: Database connection failed during worker startup');
+  process.exit(1);
+});
+
 const REDIS_HOST = process.env.REDIS_HOST || 'localhost';
 const REDIS_PORT = parseInt(process.env.REDIS_PORT || '6379', 10);
+const REDIS_USERNAME = process.env.REDIS_USERNAME;
+const REDIS_PASSWORD = process.env.REDIS_PASSWORD;
 const QUEUE_NAME = 'message-sending';
 
 // ──────────────────────────────────────────
@@ -18,6 +27,8 @@ const QUEUE_NAME = 'message-sending';
 const connection = new IORedis({
   host: REDIS_HOST,
   port: REDIS_PORT,
+  username: REDIS_USERNAME,
+  password: REDIS_PASSWORD,
   maxRetriesPerRequest: null,
 });
 

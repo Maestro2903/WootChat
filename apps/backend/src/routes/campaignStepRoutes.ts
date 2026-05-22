@@ -6,7 +6,8 @@ const router = Router({ mergeParams: true });
 // GET /api/campaigns/:id/steps — Get all steps for a campaign
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const steps = await campaignStepService.getSteps(req.params.id);
+    const ownerId = req.user?.id || 'system';
+    const steps = await campaignStepService.getSteps(req.params.id, ownerId);
     res.json({ success: true, data: steps });
   } catch (err) {
     next(err);
@@ -17,13 +18,14 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 router.put('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { steps } = req.body;
+    const ownerId = req.user?.id || 'system';
 
     if (!steps) {
       res.status(400).json({ success: false, error: 'steps array is required in body' });
       return;
     }
 
-    const result = await campaignStepService.upsertSteps(req.params.id, steps);
+    const result = await campaignStepService.upsertSteps(req.params.id, ownerId, steps);
     res.json({ success: true, data: result });
   } catch (err) {
     next(err);
