@@ -8,10 +8,22 @@ import { Loader2 } from "lucide-react";
 export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [avatarBase64, setAvatarBase64] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const router = useRouter();
+
+  const handleProfilePicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarBase64(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +35,11 @@ export default function SignUpPage() {
     const { error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          avatar_url: avatarBase64 || undefined
+        }
+      }
     });
 
     if (error) {
@@ -43,7 +60,22 @@ export default function SignUpPage() {
           </div>
 
           <h2 className="text-4xl text-gray-900 font-medium">Create an account</h2>
-          <p className="text-sm text-gray-500/90 mt-3 text-center">Welcome! Please sign up to continue</p>
+          <p className="text-sm text-gray-500/90 mt-3 mb-6 text-center">Welcome! Please sign up to continue</p>
+
+          <div className="flex flex-col items-center gap-2 w-full">
+            <div className="w-20 h-20 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-400 flex items-center justify-center flex-shrink-0 relative overflow-hidden group">
+              {avatarBase64 ? (
+                <img src={avatarBase64} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <svg className="w-8 h-8 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+              )}
+              <label className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity text-[10px] font-medium backdrop-blur-sm">
+                Upload
+                <input type="file" accept="image/*" className="hidden" onChange={handleProfilePicUpload} />
+              </label>
+            </div>
+            <span className="text-[11px] text-gray-400 font-medium tracking-wide uppercase">Profile Picture (Optional)</span>
+          </div>
 
           {error && (
             <div className="w-full mt-6 p-3 text-[13px] font-medium text-red-600 bg-red-50 border border-red-100 rounded-lg flex items-start gap-2.5">

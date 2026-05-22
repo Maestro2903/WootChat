@@ -64,7 +64,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [user, setUser] = useState<{ email: string } | null>(null);
+  const [user, setUser] = useState<{ email: string; avatar_url?: string } | null>(null);
   const [health, setHealth] = useState<{ connected: boolean; loading: boolean }>({
     connected: false,
     loading: true,
@@ -74,7 +74,10 @@ export default function Sidebar() {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user?.email) {
-        setUser({ email: data.user.email });
+        setUser({ 
+            email: data.user.email,
+            avatar_url: data.user.user_metadata?.avatar_url 
+        });
       }
     });
 
@@ -158,11 +161,27 @@ export default function Sidebar() {
 
       {/* Bottom Status & Toggle */}
       <div className={`py-4 flex flex-col gap-2 ${isCollapsed ? "px-2" : "px-3"}`}>
+        {/* Toggle Button */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className={`flex items-center rounded-xl w-full transition-all duration-200 text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        >
+          {isCollapsed ? <PanelLeftOpen size={18} className="flex-shrink-0" /> : <PanelLeftClose size={18} className="flex-shrink-0" />}
+          {!isCollapsed && (
+             <span className="text-[13px] font-medium whitespace-nowrap transition-opacity duration-300">Collapse</span>
+          )}
+        </button>
+
         {/* User Profile */}
         {user && (
           <div className={`flex items-center rounded-xl transition-all duration-200 border border-[#e5e3df]/40 bg-[#faf9f7] ${isCollapsed ? "justify-center p-2" : "p-2 gap-3"}`}>
-            <div className="w-8 h-8 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-              {user.email.charAt(0).toUpperCase()}
+            <div className="w-8 h-8 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden">
+              {user.avatar_url ? (
+                <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                user.email.charAt(0).toUpperCase()
+              )}
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">
@@ -182,40 +201,6 @@ export default function Sidebar() {
             )}
           </div>
         )}
-
-        {/* Toggle Button */}
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className={`flex items-center rounded-xl w-full transition-all duration-200 text-[#6b6b6b] hover:text-[#191919] hover:bg-[#faf9f7] ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        >
-          {isCollapsed ? <PanelLeftOpen size={18} className="flex-shrink-0" /> : <PanelLeftClose size={18} className="flex-shrink-0" />}
-          {!isCollapsed && (
-             <span className="text-[13px] font-medium whitespace-nowrap transition-opacity duration-300">Collapse</span>
-          )}
-        </button>
-
-        {/* WhatsApp connection */}
-        <div 
-          className={`flex items-center rounded-xl transition-all duration-200 ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2"}`}
-          title={health.loading ? "Checking WhatsApp Status..." : health.connected ? "WhatsApp Connected" : "WhatsApp Offline"}
-        >
-          {health.loading ? (
-            <Loader2 size={16} className="text-[#6b6b6b] animate-spin flex-shrink-0" />
-          ) : health.connected ? (
-            <CheckCircle2 size={16} className="text-[#16a34a] flex-shrink-0" />
-          ) : (
-            <XCircle size={16} className="text-red-500 flex-shrink-0" />
-          )}
-          {!isCollapsed && (
-            <div className="transition-opacity duration-300">
-              <p className="text-[11px] font-medium text-[#191919] leading-tight whitespace-nowrap">
-                {health.loading ? "Checking..." : health.connected ? "WhatsApp Connected" : "WhatsApp Offline"}
-              </p>
-              <p className="text-[10px] text-[#6b6b6b] whitespace-nowrap">Evolution API</p>
-            </div>
-          )}
-        </div>
       </div>
     </aside>
   );

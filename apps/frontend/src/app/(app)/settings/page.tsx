@@ -99,14 +99,23 @@ export default function SettingsPage() {
     status: string
     evolution: { connected: boolean; state?: string }
   } | null>(null)
-  const [user, setUser] = useState<{ id: string; email: string; role?: string } | null>(null)
+  const [user, setUser] = useState<{ id: string; email: string; role?: string; avatar_url?: string; name?: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [updatingProfile, setUpdatingProfile] = useState(false)
+  const [nameInput, setNameInput] = useState("")
 
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
-        setUser({ id: data.user.id, email: data.user.email || "", role: data.user.role })
+        setUser({ 
+          id: data.user.id, 
+          email: data.user.email || "", 
+          role: data.user.role,
+          avatar_url: data.user.user_metadata?.avatar_url,
+          name: data.user.user_metadata?.name
+        })
+        setNameInput(data.user.user_metadata?.name || "")
       }
     })
 
@@ -124,6 +133,38 @@ export default function SettingsPage() {
     const interval = setInterval(fetchHealth, 15000)
     return () => clearInterval(interval)
   }, [])
+
+  const handleProfilePicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUpdatingProfile(true);
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result as string;
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.updateUser({
+        data: { avatar_url: base64String }
+      });
+      if (data?.user) {
+        setUser(prev => prev ? { ...prev, avatar_url: base64String } : null);
+      }
+      setUpdatingProfile(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleNameUpdate = async () => {
+    setUpdatingProfile(true);
+    const supabase = createClient();
+    const { data } = await supabase.auth.updateUser({
+      data: { name: nameInput }
+    });
+    if (data?.user) {
+      setUser(prev => prev ? { ...prev, name: nameInput } : null);
+    }
+    setUpdatingProfile(false);
+  };
 
   return (
     <div className="space-y-10 animate-fade-in w-full">
@@ -143,13 +184,45 @@ export default function SettingsPage() {
             <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">Your authenticated session information</p>
           </div>
         </div>
-        <div className="p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="w-16 h-16 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-2xl flex-shrink-0 shadow-sm">
-            {user?.email?.charAt(0).toUpperCase() || "?"}
+        <div className="p-6 flex flex-col sm:flex-row gap-8">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-20 h-20 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-3xl flex-shrink-0 shadow-sm relative overflow-hidden group">
+              {user?.avatar_url ? (
+                <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                user?.email?.charAt(0).toUpperCase() || "?"
+              )}
+              <label className="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity text-[10px] font-medium">
+                {updatingProfile ? <Loader2 size={14} className="animate-spin" /> : "Upload"}
+                <input type="file" accept="image/*" className="hidden" onChange={handleProfilePicUpload} disabled={updatingProfile} />
+              </label>
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-base font-semibold text-[var(--foreground)] truncate">{user?.email || "Loading..."}</h3>
-            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-[var(--muted-foreground)]">
+          <div className="flex-1 min-w-0 space-y-4">
+            <div>
+              <h3 className="text-sm font-medium text-[var(--muted-foreground)]">Email Address</h3>
+              <p className="text-base font-semibold text-[var(--foreground)]">{user?.email || "Loading..."}</p>
+            </div>
+            <div className="max-w-xs">
+              <h3 className="text-sm font-medium text-[var(--muted-foreground)] mb-1">Display Name</h3>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="text" 
+                  value={nameInput} 
+                  onChange={(e) => setNameInput(e.target.value)} 
+                  placeholder="Enter your name"
+                  className="h-9 w-full rounded-md border border-[var(--border)] bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]"
+                />
+                <button 
+                  onClick={handleNameUpdate}
+                  disabled={updatingProfile || nameInput === user?.name}
+                  className="h-9 px-3 inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary)]/90 disabled:opacity-50"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-[var(--muted-foreground)]">
               {user?.id && (
                  <span className="bg-[#faf9f7] border border-[#e5e3df]/60 px-2 py-0.5 rounded-md font-mono text-[10px] truncate max-w-full">
                    ID: {user.id}
