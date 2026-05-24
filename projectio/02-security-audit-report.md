@@ -1,21 +1,17 @@
 # Security Audit Report
 
 ## 1. Executive Summary
-The platform currently operates as an internal, unprotected tool. It has **CRITICAL** security flaws that make it completely unfit for public deployment or multi-tenant SaaS usage. The complete absence of authentication, authorization, and tenant isolation means anyone with access to the API URL can read, manipulate, or destroy all campaigns and leads.
+The platform has undergone significant security improvements, transitioning from an unprotected internal tool to a multi-tenant ready architecture backed by Supabase. Authentication and tenant isolation have been established, making it suitable for broader deployment, though some risks such as Row-Level Security (RLS) enforcement and webhook validation remain pending.
 
 ## 2. Authentication & Authorization Vulnerabilities
 
 > [!CAUTION]
-> **Severity:** CRITICAL
-> **Missing Authentication System:** There is absolutely no authentication system (JWT, session cookies, OAuth) implemented in either the Next.js frontend or the Express backend.
-> **Exploitation:** Any external user who discovers the API URL (`/api/campaigns`, `/api/leads`) can query, modify, or delete any data.
-> **Remediation:** Implement NextAuth.js on the frontend, and standard Bearer token/JWT middleware on the backend.
+> **Severity:** HIGH
+> **Pending RLS Enforcement:** While the database schema now includes `owner_id` for tenant isolation, strict Row-Level Security (RLS) policies are currently open (Phase E is pending). 
+> **Exploitation:** If an attacker compromises the backend service or if Prisma query logic fails to append `owner_id` filters, data bleed between tenants is still technically possible at the database layer.
+> **Remediation:** Finalize and enforce strict RLS policies on all tables so that the database drops unauthorized requests regardless of the backend logic.
 
-> [!CAUTION]
-> **Severity:** CRITICAL
-> **Missing Tenant Isolation:** The database (`schema.prisma`) lacks a `userId` or `organizationId` on models (`Campaign`, `Lead`, `MessageLog`).
-> **Exploitation:** Even if auth is added, users would be able to see and modify each other's campaigns.
-> **Remediation:** Add `organizationId` to all models and enforce row-level security or strict application-level query scoping.
+*(Note: The previous critical missing authentication system has been resolved by implementing Supabase Auth with JWT middleware on the Express backend).*
 
 ## 3. Webhook & Inbound API Risks
 
@@ -23,7 +19,7 @@ The platform currently operates as an internal, unprotected tool. It has **CRITI
 > **Severity:** HIGH
 > **Unverified Webhooks (Spoofing):** `webhookController.ts` receives inbound `messages.upsert` events from Evolution API but does NOT verify the origin or signature of the payload.
 > **Exploitation:** An attacker can POST crafted JSON payloads to `/api/webhook` with arbitrary phone numbers, tricking the system into marking valid leads as `replied`, thus sabotaging active marketing campaigns.
-> **Remediation:** Configure Evolution API to send a secret header or webhook signature, and validate it in the Express controller before processing.
+> **Remediation:** Configure Evolution API to send a secret header or webhook signature, and validate it in the Express controller before processing. (Note: Webhooks are now logged to `webhook_events`, aiding in auditing, but spoofing is still possible).
 
 ## 4. Input Validation & Injection Risks
 
@@ -36,10 +32,10 @@ The platform currently operates as an internal, unprotected tool. It has **CRITI
 ## 5. File Upload Vulnerabilities
 
 > [!WARNING]
-> **Severity:** HIGH
-> **Unrestricted File Uploads:** The system allows media uploads. Without strict MIME-type validation, file size limits, and sanitization of file extensions, attackers can upload executable scripts.
-> **Exploitation:** A reverse shell or malware could be uploaded to the `/uploads` directory. If the server is misconfigured to execute them, it leads to Remote Code Execution (RCE).
-> **Remediation:** Use strict file extension whitelisting in Multer, enforce max file size (e.g., 5MB), and serve files securely without execution privileges.
+> **Severity:** MEDIUM
+> **Unrestricted Local File Uploads (Legacy):** The system previously allowed media uploads locally. We are migrating to Supabase Storage (Phase C). Once fully wired, this risk is mitigated.
+> **Exploitation:** A reverse shell or malware could be uploaded to the local `/uploads` directory if the legacy adapter is still exposed.
+> **Remediation:** Complete Phase C by updating `apps/backend/src/middleware/upload.ts` to strictly use the Supabase Storage SDK, and disable local disk uploads entirely.
 
 ## 6. Rate Limiting & DoS Risks
 

@@ -8,6 +8,10 @@ graph TD
         UI[Next.js Frontend]
     end
 
+    subgraph Auth Layer
+        SupaAuth[Supabase Auth]
+    end
+
     subgraph API Layer
         API[Express Backend API]
         Hook[Webhook Controller]
@@ -18,8 +22,9 @@ graph TD
         Worker[Message Worker Node]
     end
 
-    subgraph Data Layer
-        DB[(PostgreSQL)]
+    subgraph Data & Storage Layer
+        DB[(Supabase PostgreSQL)]
+        Storage[(Supabase Storage)]
     end
 
     subgraph External Systems
@@ -27,11 +32,14 @@ graph TD
         WA[WhatsApp Infrastructure]
     end
 
-    UI -->|HTTP/REST| API
-    API -->|Prisma| DB
+    UI -->|JWT Auth| SupaAuth
+    UI -->|HTTP/REST Bearer| API
+    API -->|Validate JWT| SupaAuth
+    API -->|Prisma Session Mode| DB
+    API -->|Upload Media| Storage
     API -->|Enqueue Jobs| Queue
-    Hook -->|Prisma| DB
-    Worker -->|Prisma| DB
+    Hook -->|Prisma Session Mode| DB
+    Worker -->|Prisma Transaction Mode| DB
     Queue -->|Dequeue Jobs| Worker
     Worker -->|HTTP/POST| Evo
     Evo -->|HTTP/POST Webhooks| Hook
@@ -43,13 +51,15 @@ graph TD
 ```mermaid
 graph TD
     Router[Express Routes]
+    Middleware[Auth Middleware]
     Controller[Route Handlers]
     Camp[campaignService]
     Lead[leadService]
     QueueS[queueService]
     EvoS[evolution/session]
     
-    Router --> Controller
+    Router --> Middleware
+    Middleware --> Controller
     Controller --> Camp
     Controller --> Lead
     Controller --> QueueS
@@ -71,7 +81,7 @@ graph TD
     Temp[templateEngine.ts]
     
     Index --> Proc
-    Proc --> Prisma
+    Proc --> PrismaPooler[Prisma Transaction Mode]
     Proc --> BullMQ
     Proc --> Safe
     Proc --> Temp
