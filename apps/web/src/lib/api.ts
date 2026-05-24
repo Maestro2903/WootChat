@@ -133,6 +133,13 @@ export async function uploadLeads(campaignId: string, formData: FormData) {
   });
 }
 
+export async function addLead(campaignId: string, businessName: string, phoneNumber: string) {
+  return fetchAPI<{ success: boolean; data: Lead }>('/api/leads', {
+    method: 'POST',
+    body: JSON.stringify({ campaignId, businessName, phoneNumber }),
+  });
+}
+
 export async function getLeads(campaignId: string, page = 1, limit = 50) {
   const supabase = getBrowserClient();
   const { data: { user } } = await supabase.auth.getUser();

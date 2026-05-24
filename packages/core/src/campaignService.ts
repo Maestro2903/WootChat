@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from './config/supabase';
 import { messageQueue } from './config/queue';
-import { createError } from '../middleware/errorHandler';
-import { toCamelCase, toSnakeCase } from '../utils/dbMapping';
+import { createError } from './middleware/errorHandler';
+import { toCamelCase, toSnakeCase } from './utils/dbMapping';
 import type { SendMessageJobData } from '@outreach/shared';
 
 /**
@@ -53,7 +53,7 @@ export async function getCampaigns(ownerId: string) {
   
   if (!campaigns || campaigns.length === 0) return [];
 
-  const campaignIds = campaigns.map(c => c.id);
+  const campaignIds = campaigns.map((c: any) => c.id);
 
   // Fetch all leads for these campaigns to aggregate stats
   const { data: leads, error: leadsError } = await supabase
@@ -63,8 +63,8 @@ export async function getCampaigns(ownerId: string) {
 
   if (leadsError) throw leadsError;
 
-  const campaignsWithStats = campaigns.map((campaign) => {
-    const campaignLeads = leads.filter(l => l.campaign_id === campaign.id);
+  const campaignsWithStats = campaigns.map((campaign: any) => {
+    const campaignLeads = leads.filter((l: any) => l.campaign_id === campaign.id);
     
     const leadStats = {
       total: campaignLeads.length,
@@ -75,7 +75,7 @@ export async function getCampaigns(ownerId: string) {
       replied: 0,
     };
 
-    campaignLeads.forEach(l => {
+    campaignLeads.forEach((l: any) => {
       const status = l.status as keyof typeof leadStats;
       if (status in leadStats) {
         leadStats[status]++;
@@ -127,7 +127,7 @@ export async function getCampaignById(id: string, ownerId: string) {
   };
 
   if (allStatuses) {
-    allStatuses.forEach(l => {
+    allStatuses.forEach((l: any) => {
       const status = l.status as keyof typeof leadStats;
       if (status in leadStats) leadStats[status]++;
     });
@@ -207,7 +207,7 @@ export async function startCampaign(id: string, ownerId: string) {
     .eq('campaign_id', id)
     .order('step_number', { ascending: true });
 
-  const step0 = steps?.find((s) => s.step_number === 0);
+  const step0 = steps?.find((s: any) => s.step_number === 0);
   const initialTemplate = step0?.message_template ?? campaign.message_template;
   const initialMediaUrl = step0?.media_url ?? campaign.media_url;
   const initialMediaType = step0?.media_type ?? campaign.media_type;
@@ -354,7 +354,7 @@ export async function resetCampaign(id: string, ownerId: string) {
   // Delete message_logs for leads in this campaign
   const { data: leads } = await supabase.from('leads').select('id').eq('campaign_id', id);
   if (leads && leads.length > 0) {
-    const leadIds = leads.map(l => l.id);
+    const leadIds = leads.map((l: any) => l.id);
     await supabase.from('message_logs').delete().in('lead_id', leadIds);
   }
 

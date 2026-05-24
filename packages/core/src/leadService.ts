@@ -1,11 +1,11 @@
 import { getSupabaseAdmin } from './config/supabase';
-import { createError } from '../middleware/errorHandler';
+import { createError } from './middleware/errorHandler';
 import csvParser from 'csv-parser';
 import { Readable } from 'stream';
 import { messageQueue } from './config/queue';
 import type { SendMessageJobData } from '@outreach/shared';
 import { uploadMedia } from './storageService';
-import { toCamelCase, toSnakeCase } from '../utils/dbMapping';
+import { toCamelCase, toSnakeCase } from './utils/dbMapping';
 const PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
 
 interface CSVRow {

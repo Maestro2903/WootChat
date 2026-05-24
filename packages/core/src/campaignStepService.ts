@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from './config/supabase';
-import { createError } from '../middleware/errorHandler';
-import { toCamelCase, toSnakeCase } from '../utils/dbMapping';
+import { createError } from './middleware/errorHandler';
+import { toCamelCase, toSnakeCase } from './utils/dbMapping';
 
 export interface StepInput {
   stepNumber: number;

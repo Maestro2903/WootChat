@@ -14,6 +14,7 @@ import {
   getTemplates,
   createTemplate,
   upsertSteps,
+  addLead,
   type CampaignDetail,
   type CampaignStep,
   type Lead,
@@ -134,6 +135,8 @@ export default function CampaignDetail() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showAddLeadModal, setShowAddLeadModal] = useState(false);
+  const [addLeadForm, setAddLeadForm] = useState({ businessName: "", phoneNumber: "", error: "", saving: false });
 
   // Folder / sidebar state (replaces tab state)
   const [activeFolder, setActiveFolder] = useState<string>("all");
@@ -169,6 +172,23 @@ export default function CampaignDetail() {
   const [sendingLeadId, setSendingLeadId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [confirmModal, setConfirmModal] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
+
+  const handleAddLeadSubmit = async () => {
+    const { businessName, phoneNumber } = addLeadForm;
+    if (!businessName.trim() || !phoneNumber.trim()) {
+      setAddLeadForm(f => ({ ...f, error: "Both fields are required." }));
+      return;
+    }
+    setAddLeadForm(f => ({ ...f, saving: true, error: "" }));
+    try {
+      await addLead(id, businessName.trim(), phoneNumber.trim());
+      setShowAddLeadModal(false);
+      setAddLeadForm({ businessName: "", phoneNumber: "", error: "", saving: false });
+      await fetchData(true);
+    } catch (err: any) {
+      setAddLeadForm(f => ({ ...f, saving: false, error: err.message || "Failed to add lead" }));
+    }
+  };
 
   const fetchData = async (background = false) => {
     try {
@@ -532,6 +552,86 @@ export default function CampaignDetail() {
     <>
       {showUploadModal && <CsvUploadModal isOpen={showUploadModal} campaignId={id} onClose={() => setShowUploadModal(false)} onSuccess={() => fetchData()} />}
 
+      {/* ── Add Lead Modal ── */}
+      {showAddLeadModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in" onClick={(e) => { if (e.target === e.currentTarget) { setShowAddLeadModal(false); setAddLeadForm({ businessName: "", phoneNumber: "", error: "", saving: false }); } }}>
+          <div className="bg-white dark:bg-[#18181b] rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 w-full max-w-sm mx-4 overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-white/10">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+                  <Users size={16} className="text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <h2 className="text-[15px] font-semibold text-gray-900 dark:text-white">Add Lead</h2>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Manually add a single contact</p>
+                </div>
+              </div>
+              <button
+                onClick={() => { setShowAddLeadModal(false); setAddLeadForm({ businessName: "", phoneNumber: "", error: "", saving: false }); }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors rounded-full p-1 hover:bg-gray-100 dark:hover:bg-white/10"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Form */}
+            <div className="px-6 py-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Business Name</label>
+                <Input
+                  id="add-lead-name"
+                  placeholder="e.g. Acme Corp"
+                  value={addLeadForm.businessName}
+                  onChange={e => setAddLeadForm(f => ({ ...f, businessName: e.target.value, error: "" }))}
+                  onKeyDown={e => e.key === "Enter" && handleAddLeadSubmit()}
+                  autoFocus
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Phone Number</label>
+                <Input
+                  id="add-lead-phone"
+                  placeholder="e.g. +14155552671"
+                  value={addLeadForm.phoneNumber}
+                  onChange={e => setAddLeadForm(f => ({ ...f, phoneNumber: e.target.value, error: "" }))}
+                  onKeyDown={e => e.key === "Enter" && handleAddLeadSubmit()}
+                  className="h-10 font-mono"
+                />
+                <p className="text-[11px] text-gray-400 dark:text-gray-500">International format with country code, e.g. +14155552671</p>
+              </div>
+              {addLeadForm.error && (
+                <div className="flex items-start gap-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-lg px-3 py-2.5">
+                  <XCircle size={14} className="text-red-500 mt-0.5 shrink-0" />
+                  <p className="text-xs text-red-600 dark:text-red-400">{addLeadForm.error}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2 px-6 py-4 bg-gray-50 dark:bg-white/5 border-t border-gray-100 dark:border-white/10">
+              <Button
+                variant="outline"
+                className="flex-1 h-9"
+                onClick={() => { setShowAddLeadModal(false); setAddLeadForm({ businessName: "", phoneNumber: "", error: "", saving: false }); }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="default"
+                className="flex-1 h-9 text-white"
+                onClick={handleAddLeadSubmit}
+                disabled={addLeadForm.saving || !addLeadForm.businessName.trim() || !addLeadForm.phoneNumber.trim()}
+              >
+                {addLeadForm.saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Plus size={14} className="mr-1.5" />}
+                {addLeadForm.saving ? "Adding..." : "Add Lead"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* FLOATING CANVAS LAYOUT */}
       <div className="flex h-full w-full overflow-hidden bg-[var(--background)] animate-fade-in text-[var(--foreground)] p-2 gap-2">
 
@@ -671,7 +771,16 @@ export default function CampaignDetail() {
               )}
             </button>
 
-            {/* Upload */}
+            {/* Add Lead (manual) */}
+            <button
+              onClick={() => setShowAddLeadModal(true)}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-[13px] transition-all duration-200 group text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/50 dark:hover:bg-white/5 font-medium"
+            >
+              <Plus size={14} className="text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors" />
+              <span className="flex-1 text-left truncate">Add Lead</span>
+            </button>
+
+            {/* Import CSV */}
             <button
               onClick={() => setShowUploadModal(true)}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-[13px] transition-all duration-200 group ${

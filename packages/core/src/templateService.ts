@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "./config/supabase";
-import { toCamelCase, toSnakeCase } from "../utils/dbMapping";
+import { toCamelCase, toSnakeCase } from "./utils/dbMapping";
 
 export const getTemplates = async (ownerId: string) => {
   const supabase = getSupabaseAdmin()!;
