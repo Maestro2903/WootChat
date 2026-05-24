@@ -21,7 +21,7 @@ import {
   Server,
 } from "lucide-react";
 import { getHealth } from "@/lib/api";
-import { createClient } from "@/utils/supabase/client";
+import { getBrowserClient } from "@/utils/supabase/browser-singleton";
 import { useRouter } from "next/navigation";
 
 const navItems = [
@@ -83,7 +83,7 @@ export default function Sidebar() {
   });
 
   useEffect(() => {
-    const supabase = createClient();
+    const supabase = getBrowserClient();
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user?.email) {
         setUser({ 
@@ -102,7 +102,7 @@ export default function Sidebar() {
       }
     };
     checkHealth();
-    const interval = setInterval(checkHealth, 30000);
+    const interval = setInterval(checkHealth, 60000); // reduced from 30s
     return () => clearInterval(interval);
   }, []);
 
@@ -200,7 +200,7 @@ export default function Sidebar() {
                 <p className="text-[13px] font-medium text-[#191919] truncate leading-tight" title={user.email}>{user.email}</p>
                 <button 
                   onClick={async () => {
-                    const supabase = createClient();
+                    const supabase = getBrowserClient();
                     await supabase.auth.signOut();
                     router.push('/login');
                   }}

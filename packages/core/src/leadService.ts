@@ -1,8 +1,8 @@
-import { getSupabaseAdmin } from '../config/supabase';
+import { getSupabaseAdmin } from './config/supabase';
 import { createError } from '../middleware/errorHandler';
 import csvParser from 'csv-parser';
 import { Readable } from 'stream';
-import { messageQueue } from '../config/queue';
+import { messageQueue } from './config/queue';
 import type { SendMessageJobData } from '@outreach/shared';
 import { uploadMedia } from './storageService';
 import { toCamelCase, toSnakeCase } from '../utils/dbMapping';

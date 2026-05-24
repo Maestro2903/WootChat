@@ -2,9 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ──────────────────────────────────────────
-   Hunter.io-style Light SaaS Theme
-   ────────────────────────────────────────── */
+/* ──────────────────────────────────────────────────────────────────────────
+   Core Design System — Light Mode
+   Hunter.io × Linear × WhatsApp Web aesthetic
+   ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
   :root {
@@ -15,6 +16,8 @@
     --card-foreground: #191919;
     --popover: #ffffff;
     --popover-foreground: #191919;
+    --popover-border: #e5e3df;
+    --hover-overlay: rgba(0, 0, 0, 0.04);
 
     /* Brand accent — Hunter orange-red */
     --primary: #f05a3b;
@@ -53,8 +56,56 @@
     --sidebar-active-text: #f05a3b;
     --sidebar-text: #6b6b6b;
     --sidebar-text-hover: #191919;
+
+    /* ── Chat Inbox Sidebar ── */
+    --chat-sidebar-bg: #ffffff;
+    --chat-sidebar-item-hover: #f7f7f5;
+    --chat-sidebar-item-active: #f1f0ee;
+    --chat-sidebar-border: #e5e3df;
+    --chat-sidebar-header: #ffffff;
+    --chat-sidebar-search-bg: #f1f0ee;
+
+    /* ── Chat Canvas ── */
+    --chat-bg: #efebe4;
+    --chat-bg-pattern: rgba(0,0,0,0.04);
+
+    /* ── Chat Header ── */
+    --chat-header-bg: #f1f0ee;
+    --chat-header-border: #e5e3df;
+
+    /* ── Message Bubbles ── */
+    --bubble-sent-bg: #d9fdd3;
+    --bubble-sent-text: #191919;
+    --bubble-sent-meta: #6b6b6b;
+    --bubble-recv-bg: #ffffff;
+    --bubble-recv-text: #191919;
+    --bubble-recv-meta: #6b6b6b;
+    --bubble-shadow: 0 1px 2px rgba(0,0,0,0.10);
+
+    /* ── Delivery Ticks ── */
+    --tick-grey: #6b6b6b;
+    --tick-blue: #53bdeb;
+
+    /* ── Presence ── */
+    --online-dot: #25d366;
+
+    /* ── Date Separators ── */
+    --date-sep-bg: rgba(255,255,255,0.85);
+    --date-sep-text: #6b6b6b;
+
+    /* ── Composer ── */
+    --composer-bg: #f1f0ee;
+    --composer-input-bg: #ffffff;
+    --composer-send-bg: #00a884;
+    --composer-send-hover: #008069;
+    --composer-icon: #6b6b6b;
   }
 }
+
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Base Resets
+   ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
   * {
@@ -79,82 +130,193 @@
   }
 }
 
-/* ──────────────────────────────────────────
+/* ──────────────────────────────────────────────────────────────────────────
    Scrollbar
-   ────────────────────────────────────────── */
+   ────────────────────────────────────────────────────────────────────────── */
 
-::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #c9c7c3; }
+::-webkit-scrollbar-thumb { background: rgba(134,150,160,0.3); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(134,150,160,0.5); }
 
-/* ──────────────────────────────────────────
+/* ──────────────────────────────────────────────────────────────────────────
    Animations
-   ────────────────────────────────────────── */
+   ────────────────────────────────────────────────────────────────────────── */
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideIn {
   from { opacity: 0; transform: translateX(-6px); }
-  to { opacity: 1; transform: translateX(0); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes pulse-dot {
+@keyframes pulseDot {
   0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+  50%       { opacity: 1; }
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
 }
 
 @keyframes spin {
   from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  to   { transform: rotate(360deg); }
 }
 
-.animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
-.animate-slide-in { animation: slideIn 0.2s ease-out forwards; }
-.animate-pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
-.animate-spin { animation: spin 0.75s linear infinite; }
+/* Message entrance — subtle slide-up + fade */
+@keyframes msgEnter {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* Typing indicator bounce */
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40%           { transform: translateY(-4px); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up-fade {
+  animation: slideUpFade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.glass-panel {
+  background: var(--popover);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--popover-border);
+}
+
+.animate-fade-in     { animation: fadeIn       0.22s ease-out forwards; }
+.animate-slide-in    { animation: slideIn      0.2s  ease-out forwards; }
+.animate-pulse-dot   { animation: pulseDot     2s    ease-in-out infinite; }
+.animate-spin        { animation: spin         0.75s linear    infinite; }
+.msg-enter           { animation: msgEnter     0.2s  cubic-bezier(0.2,0,0,1) forwards; }
 
 /* Stagger children */
-.stagger > *:nth-child(1) { animation: fadeIn 0.25s ease-out 0ms forwards; opacity: 0; }
-.stagger > *:nth-child(2) { animation: fadeIn 0.25s ease-out 50ms forwards; opacity: 0; }
-.stagger > *:nth-child(3) { animation: fadeIn 0.25s ease-out 100ms forwards; opacity: 0; }
-.stagger > *:nth-child(4) { animation: fadeIn 0.25s ease-out 150ms forwards; opacity: 0; }
-.stagger > *:nth-child(5) { animation: fadeIn 0.25s ease-out 200ms forwards; opacity: 0; }
-.stagger > *:nth-child(6) { animation: fadeIn 0.25s ease-out 250ms forwards; opacity: 0; }
+.stagger > *:nth-child(1) { animation: fadeIn 0.22s ease-out 0ms   forwards; opacity: 0; }
+.stagger > *:nth-child(2) { animation: fadeIn 0.22s ease-out 45ms  forwards; opacity: 0; }
+.stagger > *:nth-child(3) { animation: fadeIn 0.22s ease-out 90ms  forwards; opacity: 0; }
+.stagger > *:nth-child(4) { animation: fadeIn 0.22s ease-out 135ms forwards; opacity: 0; }
+.stagger > *:nth-child(5) { animation: fadeIn 0.22s ease-out 180ms forwards; opacity: 0; }
+.stagger > *:nth-child(6) { animation: fadeIn 0.22s ease-out 225ms forwards; opacity: 0; }
 
-/* ──────────────────────────────────────────
+/* ──────────────────────────────────────────────────────────────────────────
    Skeleton
-   ────────────────────────────────────────── */
+   ────────────────────────────────────────────────────────────────────────── */
 
 .skeleton {
-  background: linear-gradient(90deg, #f1f0ee 25%, #e8e7e4 50%, #f1f0ee 75%);
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in srgb, var(--muted) 70%, var(--border)) 50%,
+    var(--muted) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: var(--radius);
 }
 
-/* ──────────────────────────────────────────
-   Focus visible
-   ────────────────────────────────────────── */
+/* ──────────────────────────────────────────────────────────────────────────
+   Message Bubble Tails (CSS-only)
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Sent bubble: tail on bottom-right */
+.bubble-tail-sent {
+  position: relative;
+}
+.bubble-tail-sent::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: -8px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 8px 0 0 8px;
+  border-color: transparent transparent transparent var(--bubble-sent-bg);
+  filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.04));
+}
+
+/* Received bubble: tail on bottom-left */
+.bubble-tail-recv {
+  position: relative;
+}
+.bubble-tail-recv::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -8px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 8px 8px 0 0;
+  border-color: transparent var(--bubble-recv-bg) transparent transparent;
+  filter: drop-shadow(-1px 1px 1px rgba(0,0,0,0.04));
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Focus & Selection
+   ────────────────────────────────────────────────────────────────────────── */
 
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* ──────────────────────────────────────────
-   Selection
-   ────────────────────────────────────────── */
-
 ::selection {
-  background: #fde8e3;
-  color: #191919;
+  background: rgba(240,90,59,0.15);
+  color: var(--foreground);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Chat-specific utilities
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Typing indicator dots */
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Unread separator line */
+.unread-separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+.unread-separator::before,
+.unread-separator::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(134,150,160,0.25);
 }

@@ -1,24 +1,95 @@
 "use client";
 
-import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Suspense, useState, useEffect } from "react";
+import { getBrowserClient } from "@/utils/supabase/browser-singleton";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Loader2, AlertTriangle, CheckCircle2 } from "lucide-react";
 
-export default function LoginPage() {
+/**
+ * Detect if the browser is carrying too many Supabase cookie chunks.
+ * Returns the count of sb-* cookies visible to JS (non-httpOnly ones).
+ * httpOnly cookies (the actual auth tokens) are NOT visible here — but
+ * the sheer count of document.cookie entries is still a useful signal.
+ */
+function countClientSideSupabaseCookies(): number {
+  if (typeof document === 'undefined') return 0;
+  return document.cookie
+    .split(';')
+    .map(c => c.trim())
+    .filter(c => c.startsWith('sb-')).length;
+}
+
+async function shrinkOversizedUserMetadata(
+  supabase: ReturnType<typeof getBrowserClient>,
+  avatarUrl: unknown,
+) {
+  if (typeof avatarUrl !== 'string' || !avatarUrl.startsWith('data:')) return;
+
+  try {
+    await supabase.auth.updateUser({ data: { avatar_url: null } });
+  } catch (metadataError) {
+    console.warn('[Login] Failed to shrink oversized user metadata:', metadataError);
+  }
+}
+
+function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cookieWarning, setCookieWarning] = useState(false);
+  const [cleared, setCleared] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // On mount: wipe all sb-* localStorage/sessionStorage entries.
+  // This prevents createBrowserClient from reading a stale session and
+  // immediately re-writing 39 chunked cookies after the server cleared them.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      // Clear sb-* from localStorage
+      const lsKeys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('sb-') || k.startsWith('supabase'))) lsKeys.push(k);
+      }
+      lsKeys.forEach(k => localStorage.removeItem(k));
+
+      // Clear sb-* from sessionStorage
+      const ssKeys: string[] = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && (k.startsWith('sb-') || k.startsWith('supabase'))) ssKeys.push(k);
+      }
+      ssKeys.forEach(k => sessionStorage.removeItem(k));
+    }
+  }, []);
+
+  // Handle URL params (errors, cleared flag, cookie warnings)
+  useEffect(() => {
+    const urlError = searchParams.get('error');
+    if (urlError) setError(decodeURIComponent(urlError));
+
+    // If redirected here by clear-cookies endpoint
+    const clearedParam = searchParams.get('cleared');
+    if (clearedParam) {
+      setCleared(true);
+    }
+
+    // Detect cookie bloat client-side (non-httpOnly sb-* cookies)
+    const sbCount = countClientSideSupabaseCookies();
+    if (sbCount >= 5) {
+      setCookieWarning(true);
+    }
+  }, [searchParams]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
+    const supabase = getBrowserClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -27,7 +98,8 @@ export default function LoginPage() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/");
+      void shrinkOversizedUserMetadata(supabase, data.user?.user_metadata?.avatar_url);
+      router.replace("/");
     }
   };
 
@@ -35,7 +107,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     
-    const supabase = createClient();
+    const supabase = getBrowserClient();
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -60,6 +132,31 @@ export default function LoginPage() {
 
           <h2 className="text-4xl text-gray-900 font-medium">Sign in</h2>
           <p className="text-sm text-gray-500/90 mt-3 text-center">Welcome back! Please sign in to continue</p>
+
+          {/* Cookie cleared success banner */}
+          {cleared && (
+            <div className="w-full mt-6 p-3 text-[13px] font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 mt-[1px] text-green-500 shrink-0" />
+              Session cookies cleared. Please sign in again.
+            </div>
+          )}
+
+          {/* Cookie bloat warning banner */}
+          {cookieWarning && !cleared && (
+            <div className="w-full mt-6 p-3 text-[13px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 mt-[1px] text-amber-500 shrink-0" />
+              <span>
+                Stale session detected.{" "}
+                <a
+                  href="/api/auth/clear-cookies"
+                  className="underline hover:text-amber-900"
+                >
+                  Clear cookies
+                </a>{" "}
+                if you're seeing errors.
+              </span>
+            </div>
+          )}
 
           {error && (
             <div className="w-full mt-6 p-3 text-[13px] font-medium text-red-600 bg-red-50 border border-red-100 rounded-lg flex items-start gap-2.5">
@@ -113,7 +210,7 @@ export default function LoginPage() {
           </button>
           
           <p className="text-gray-500/90 text-sm mt-4">
-            Don’t have an account?{" "}
+            Don't have an account?{" "}
             <a 
               href="/signup"
               className="text-indigo-500 hover:underline hover:text-indigo-600 font-medium"
@@ -124,5 +221,13 @@ export default function LoginPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

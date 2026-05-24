@@ -1,4 +1,4 @@
-import { env } from '../../config/env';
+import { env } from '../config/env';
 
 /**
  * Check the connection state of the Evolution API instance.

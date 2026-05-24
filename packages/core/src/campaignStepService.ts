@@ -1,4 +1,4 @@
-import { getSupabaseAdmin } from '../config/supabase';
+import { getSupabaseAdmin } from './config/supabase';
 import { createError } from '../middleware/errorHandler';
 import { toCamelCase, toSnakeCase } from '../utils/dbMapping';
 

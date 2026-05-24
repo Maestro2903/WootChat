@@ -19,7 +19,7 @@ import {
   type Lead,
   type Template,
 } from "@/lib/api";
-import { createClient } from "@/utils/supabase/client";
+import { getBrowserClient } from "@/utils/supabase/browser-singleton";
 import {
   Loader2,
   Play,
@@ -217,7 +217,8 @@ export default function CampaignDetail() {
     fetchData();
     fetchTemplates();
     
-    const supabase = createClient();
+    // Use the singleton — never recreate the browser client
+    const supabase = getBrowserClient();
     
     // Subscribe to changes to campaigns or leads
     const channel = supabase
@@ -305,7 +306,7 @@ export default function CampaignDetail() {
       let finalMediaType = steps[0]?.mediaType;
 
       if (localFile) {
-        const supabase = createClient();
+        const supabase = getBrowserClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           const filePath = `${user.id}/${Date.now()}-${localFile.name}`;

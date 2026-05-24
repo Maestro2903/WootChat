@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { getCampaigns, deleteCampaign, updateCampaign, type Campaign } from "@/lib/api"
-import { createClient } from "@/utils/supabase/client"
+import { getBrowserClient } from "@/utils/supabase/browser-singleton"
 import { Trash2, Edit2, Loader2, Plus, Search, Megaphone, ChevronRight, Activity, ShieldCheck, UploadCloud } from "lucide-react"
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
@@ -57,7 +57,8 @@ export default function CampaignsPage() {
   useEffect(() => {
     fetchData()
 
-    const supabase = createClient()
+    // Use the singleton — never recreate the browser client
+    const supabase = getBrowserClient()
     
     // Subscribe to changes to campaigns or leads
     const channel = supabase

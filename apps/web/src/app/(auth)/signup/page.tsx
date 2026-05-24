@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { getBrowserClient } from "@/utils/supabase/browser-singleton";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -31,22 +31,51 @@ export default function SignUpPage() {
     setError(null);
     setSuccess(null);
     
-    const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    // Use the singleton — never recreate the browser client
+    const supabase = getBrowserClient();
+    const { data: signUpData, error } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        data: {
-          avatar_url: avatarBase64 || undefined
-        }
-      }
+      // CRITICAL: Do NOT store avatar_url as base64 here.
+      // A base64-encoded image stored in user_metadata bloats the JWT by
+      // 50-200KB, causing @supabase/ssr to split it into 39 cookie chunks
+      // → HTTP 431. We upload to Storage after signup and store only the URL.
+      options: { data: {} }
     });
 
     if (error) {
       setError(error.message);
-    } else {
-      router.push("/");
+      setLoading(false);
+      return;
     }
+
+    // Upload avatar to Storage after successful signup (if one was selected)
+    if (avatarBase64 && signUpData.user) {
+      try {
+        // Convert base64 Data URI → Blob
+        const [meta, b64] = avatarBase64.split(',');
+        const mime = meta.match(/:(.*?);/)?.[1] ?? 'image/png';
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        const blob = new Blob([bytes], { type: mime });
+        const ext = mime.split('/')[1] ?? 'png';
+        const filePath = `avatars/${signUpData.user.id}/avatar.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('media')
+          .upload(filePath, blob, { upsert: true });
+
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage.from('media').getPublicUrl(filePath);
+          // Store only the short URL — not the multi-KB base64 string
+          await supabase.auth.updateUser({ data: { avatar_url: urlData.publicUrl } });
+        }
+      } catch (avatarErr) {
+        // Avatar upload is non-blocking — user is already signed up
+        console.warn('[SignUp] Avatar upload failed (non-fatal):', avatarErr);
+      }
+    }
+
+    router.push("/");
     setLoading(false);
   };
 

@@ -114,7 +114,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 10000);
+    const interval = setInterval(fetchData, 60000); // reduced from 10s — prevents excess auth cookie writes
     return () => clearInterval(interval);
   }, []);
 

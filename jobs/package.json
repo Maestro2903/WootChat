@@ -1,0 +1,22 @@
+{
+  "name": "jobs",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "tsx processors/messageProcessor.ts",
+    "worker": "tsx processors/messageProcessor.ts",
+    "worker:dev": "tsx watch processors/messageProcessor.ts",
+    "test": "tsx tests/automation.test.ts"
+  },
+  "dependencies": {
+    "bullmq": "^5.0.0",
+    "ioredis": "^5.0.0",
+    "@outreach/core": "workspace:*",
+    "@outreach/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

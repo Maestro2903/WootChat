@@ -79,9 +79,13 @@ export interface Lead {
   phoneNumber: string;
   status: LeadStatus;
   lastSentAt: string | null;
+  lastMessageAt: string | null;
   errorMessage: string | null;
   currentStepNumber: number;
   repliedAt: string | null;
+  nextScheduledAt: string | null;
+  completedAt: string | null;
+  stoppedReason: string | null;
   createdAt: string;
 }
 
@@ -113,6 +117,10 @@ export interface MessageLog {
   status: MessageLogStatus;
   sentAt: string;
   response: string | null;
+  campaignStepId: string | null;
+  evolutionMessageId: string | null;
+  errorMessage: string | null;
+  metadata: Record<string, unknown> | null;
 }
 
 // ──────────────────────────────────────────
@@ -122,6 +130,7 @@ export interface MessageLog {
 export interface SendMessageJobData {
   leadId: string;
   campaignId: string;
+  ownerId: string;
   businessName: string;
   phoneNumber: string;
   messageTemplate: string;
@@ -131,6 +140,7 @@ export interface SendMessageJobData {
   minDelay: number;
   maxDelay: number;
   stepNumber: number;
+  stepId?: string;
   isSingleSend?: boolean;
 }
 

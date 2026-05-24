@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   User,
 } from "lucide-react"
-import { createClient } from "@/utils/supabase/client"
+import { getBrowserClient } from "@/utils/supabase/browser-singleton"
 
 function StatusChip({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -105,13 +105,15 @@ export default function SettingsPage() {
   const [nameInput, setNameInput] = useState("")
 
   useEffect(() => {
-    const supabase = createClient()
+    // Use the singleton — never recreate the browser client
+    const supabase = getBrowserClient()
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
         setUser({ 
           id: data.user.id, 
           email: data.user.email || "", 
           role: data.user.role,
+          // avatar_url is now a Storage URL, not a base64 string
           avatar_url: data.user.user_metadata?.avatar_url,
           name: data.user.user_metadata?.name
         })
@@ -139,24 +141,40 @@ export default function SettingsPage() {
     if (!file) return;
 
     setUpdatingProfile(true);
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64String = reader.result as string;
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.updateUser({
-        data: { avatar_url: base64String }
-      });
-      if (data?.user) {
-        setUser(prev => prev ? { ...prev, avatar_url: base64String } : null);
-      }
+    try {
+      // CRITICAL FIX: Upload to Supabase Storage and store only the URL.
+      // Previously the full base64 Data URI was stored in user_metadata, which
+      // inflated the JWT by 50-200KB and caused 39 cookie chunks → HTTP 431.
+      const supabase = getBrowserClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const ext = file.name.split('.').pop() ?? 'jpg';
+      const filePath = `avatars/${user.id}/avatar.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('media')
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+
+      const { data: urlData } = supabase.storage.from('media').getPublicUrl(filePath);
+      const publicUrl = urlData.publicUrl;
+
+      // Store only the short URL (~100 chars) — not the multi-KB base64 string
+      await supabase.auth.updateUser({ data: { avatar_url: publicUrl } });
+      setUser(prev => prev ? { ...prev, avatar_url: publicUrl } : null);
+    } catch (err) {
+      console.error('[Settings] Avatar upload failed:', err);
+    } finally {
       setUpdatingProfile(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleNameUpdate = async () => {
     setUpdatingProfile(true);
-    const supabase = createClient();
+    // Use the singleton — avoid spawning a new autoRefreshToken timer
+    const supabase = getBrowserClient();
     const { data } = await supabase.auth.updateUser({
       data: { name: nameInput }
     });

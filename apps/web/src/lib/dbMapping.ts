@@ -22,7 +22,9 @@ export function toSnakeCase(obj: any): any {
   } else if (obj !== null && obj !== undefined && obj.constructor === Object) {
     return Object.keys(obj).reduce(
       (result, key) => {
-        const snakeKey = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+        const snakeKey = key.replace(/[A-Z]/g, (letter, index) => 
+          index === 0 ? letter.toLowerCase() : `_${letter.toLowerCase()}`
+        );
         result[snakeKey] = toSnakeCase(obj[key]);
         return result;
       },

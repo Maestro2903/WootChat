@@ -67,7 +67,7 @@ export default function QueueMonitorPage() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 5000);
+    const interval = setInterval(fetchData, 30000); // reduced from 5s
     return () => clearInterval(interval);
   }, []);
 

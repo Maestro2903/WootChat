@@ -1,18 +1,12 @@
 const DEFAULT_INSTANCE = process.env.NEXT_PUBLIC_EVOLUTION_INSTANCE || 'Alloy HQ';
 
-import { createClient } from '@/utils/supabase/client';
+import { getAccessToken } from '@/utils/supabase/browser-singleton';
 
 async function evoFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `/api/evolution/${path}`;
   
-  let token = null;
-  try {
-    const supabase = createClient();
-    const { data } = await supabase.auth.getSession();
-    token = data.session?.access_token;
-  } catch (err) {
-    // Ignore error if client not ready or SSR
-  }
+  // Use singleton client — no new autoRefreshToken timer spawned
+  const token = await getAccessToken();
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -57,7 +51,7 @@ export const evolution = {
     create: (data: CreateInstanceData) => evoFetch('instance/create', { method: 'POST', body: JSON.stringify(data) }),
     fetch: () => evoFetch('instance/fetchInstances'),
     connect: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/connect/${instance}`),
-    restart: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/restart/${instance}`, { method: 'PUT' }),
+    restart: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/restart/${instance}`, { method: 'POST' }),
     state: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/connectionState/${instance}`),
     logout: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/logout/${instance}`, { method: 'DELETE' }),
     delete: (instance = DEFAULT_INSTANCE) => evoFetch(`instance/delete/${instance}`, { method: 'DELETE' }),

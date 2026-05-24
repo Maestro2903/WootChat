@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { env } from '../config/env';
+import { env } from './config/env';
 
 // Use service role key to bypass RLS for server-side uploads
 const supabase = createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {

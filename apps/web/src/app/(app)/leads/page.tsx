@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { getAllLeads, sendLead, type Lead } from "@/lib/api"
-import { createClient } from "@/utils/supabase/client"
+import { getBrowserClient } from "@/utils/supabase/browser-singleton"
 import { Loader2, Search, Send, RefreshCw, Users, Filter, UploadCloud, Activity } from "lucide-react"
 import { Input } from "@/components/ui/Input"
 import { Select } from "@/components/ui/Select"
@@ -63,7 +63,8 @@ export default function LeadsPage() {
   useEffect(() => {
     fetchLeads()
 
-    const supabase = createClient()
+    // Use the singleton — never recreate the browser client
+    const supabase = getBrowserClient()
     const channel = supabase
       .channel('schema-db-changes-leads-global')
       .on(

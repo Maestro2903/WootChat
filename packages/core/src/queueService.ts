@@ -1,4 +1,4 @@
-import { messageQueue } from '../config/queue';
+import { messageQueue } from ./config/queue';
 import type { QueueStats } from '@outreach/shared';
 
 /**
