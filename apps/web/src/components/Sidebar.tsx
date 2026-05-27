@@ -13,6 +13,7 @@ import {
   MessageCircle,
   CheckCircle2,
   XCircle,
+  AlertCircle,
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
@@ -74,8 +75,11 @@ export default function Sidebar() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [health, setHealth] = useState<{ connected: boolean; loading: boolean }>({
-    connected: false,
+  const [health, setHealth] = useState<{
+    status: 'healthy' | 'degraded' | 'disconnected' | 'unknown';
+    loading: boolean;
+  }>({
+    status: 'unknown',
     loading: true,
   });
 
@@ -83,9 +87,15 @@ export default function Sidebar() {
     const checkHealth = async () => {
       try {
         const res = await getHealth();
-        setHealth({ connected: res.data?.evolution?.connected ?? false, loading: false });
+        setHealth({
+          status: res.data?.status ?? 'disconnected',
+          loading: false,
+        });
       } catch {
-        setHealth({ connected: false, loading: false });
+        setHealth({
+          status: 'disconnected',
+          loading: false,
+        });
       }
     };
     checkHealth();
@@ -168,14 +178,22 @@ export default function Sidebar() {
         <div className={`flex items-center rounded-xl transition-all duration-200 text-[#6b6b6b] ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}>
           {health.loading ? (
             <Loader2 size={16} className="animate-spin flex-shrink-0 text-[#6b6b6b]" />
-          ) : health.connected ? (
+          ) : health.status === "healthy" ? (
             <CheckCircle2 size={16} className="flex-shrink-0 text-emerald-500" />
+          ) : health.status === "degraded" ? (
+            <AlertCircle size={16} className="flex-shrink-0 text-amber-500 animate-pulse" />
           ) : (
             <XCircle size={16} className="flex-shrink-0 text-red-400" />
           )}
           {!isCollapsed && (
             <span className="text-[13px] font-medium whitespace-nowrap">
-              {health.loading ? "Checking..." : health.connected ? "Evolution connected" : "Evolution offline"}
+              {health.loading
+                ? "Checking..."
+                : health.status === "healthy"
+                ? "Evolution connected"
+                : health.status === "degraded"
+                ? "WhatsApp disconnected"
+                : "Evolution offline"}
             </span>
           )}
         </div>

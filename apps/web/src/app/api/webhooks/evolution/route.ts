@@ -5,6 +5,11 @@
  * Handles MESSAGES_UPSERT events to detect when a lead replies,
  * then marks the lead as 'replied' and suppresses future follow-ups.
  *
+ * Tenant isolation: the webhook payload includes the Evolution API instance name.
+ * We resolve the owning tenant via whatsapp_instances and scope ALL queries to
+ * that tenant's owner_id — preventing cross-tenant data contamination when
+ * multiple tenants target the same phone number in concurrent campaigns.
+ *
  * Configure this URL in Evolution API:
  *   POST /webhook/set/{instance}
  *   { "url": "https://yourapp.com/api/webhooks/evolution", "events": ["MESSAGES_UPSERT"] }
@@ -49,7 +54,7 @@ export async function POST(request: Request) {
     }
 
     // Evolution API webhook event structure:
-    // { event: "MESSAGES_UPSERT", data: { key: { remoteJid, fromMe, id }, ... } }
+    // { event: "MESSAGES_UPSERT", instance: "<instanceName>", data: { key: { remoteJid, fromMe, id }, ... } }
     const event = body?.event;
     const data = body?.data;
 
@@ -67,6 +72,42 @@ export async function POST(request: Request) {
       return Response.json({ received: true, processed: false, reason: "fromMe=true" });
     }
 
+    // ── Tenant isolation: resolve which account owns this Evolution instance ──
+    // Evolution API sends the instance name in the top-level "instance" field.
+    // Without this check, a reply to a shared phone number would mark leads across
+    // ALL tenants as replied — a critical cross-tenant data contamination bug.
+    const instanceName: string =
+      body?.instance ||
+      body?.data?.instance ||
+      body?.instanceName ||
+      "";
+
+    if (!instanceName) {
+      console.warn("[Webhook] Missing instanceName in payload — cannot scope to tenant");
+      return Response.json({ received: true, processed: false, reason: "No instanceName in payload" });
+    }
+
+    const supabase = getSupabaseAdmin();
+
+    // Look up which tenant owns this WhatsApp instance
+    const { data: instanceRecord, error: instanceLookupError } = await supabase
+      .from("whatsapp_instances")
+      .select("user_id")
+      .eq("instance_name", instanceName)
+      .maybeSingle();
+
+    if (instanceLookupError) {
+      console.error("[Webhook] Instance lookup error:", instanceLookupError.message);
+      return Response.json({ error: "DB error" }, { status: 500 });
+    }
+
+    if (!instanceRecord) {
+      console.warn(`[Webhook] Unknown instance "${instanceName}" — no matching tenant`);
+      return Response.json({ received: true, processed: false, reason: "Unknown instance" });
+    }
+
+    const tenantOwnerId = instanceRecord.user_id;
+
     // Extract sender JID
     const remoteJid: string = messageKey?.remoteJid || data?.remoteJid || "";
 
@@ -82,16 +123,16 @@ export async function POST(request: Request) {
     // Normalize JID to E.164 phone number
     const normalizedPhone = normalizeIncomingPhone(remoteJid);
 
-    console.log(`[Webhook] Inbound reply from ${remoteJid} → normalized: ${normalizedPhone}`);
+    console.log(`[Webhook] Inbound reply from ${remoteJid} → normalized: ${normalizedPhone} (instance: ${instanceName}, tenant: ${tenantOwnerId})`);
 
-    const supabase = getSupabaseAdmin();
-
-    // Find matching leads in active campaigns (running or paused)
-    // Join through campaigns table to check status
+    // Find matching leads in active campaigns for THIS TENANT ONLY.
+    // The eq("owner_id", tenantOwnerId) guard is the critical tenant isolation boundary:
+    // it ensures a reply to a shared phone number cannot affect another tenant's leads.
     const { data: matchingLeads, error: queryError } = await supabase
       .from("leads")
       .select("id, campaign_id, status, owner_id, campaign:campaigns!inner(status)")
       .eq("phone_number", normalizedPhone)
+      .eq("owner_id", tenantOwnerId)
       .in("status", ["queued", "sent", "pending"])
       .filter("campaign.status", "in", '("running","paused")');
 
@@ -101,7 +142,7 @@ export async function POST(request: Request) {
     }
 
     if (!matchingLeads || matchingLeads.length === 0) {
-      console.log(`[Webhook] No active leads found for ${normalizedPhone}`);
+      console.log(`[Webhook] No active leads found for ${normalizedPhone} under tenant ${tenantOwnerId}`);
       return Response.json({ received: true, processed: false, reason: "No matching active leads" });
     }
 
@@ -126,6 +167,23 @@ export async function POST(request: Request) {
       } else {
         updatedLeadIds.push(lead.id);
         console.log(`[Webhook] Marked lead ${lead.id} (campaign ${lead.campaign_id}) as replied`);
+
+        // Insert into webhook_events so Supabase Realtime fires the chat UI subscription.
+        // The chats page registers: supabase.channel('public:webhook_events').on('postgres_changes',
+        // { event: 'INSERT', table: 'webhook_events' }, ...).subscribe()
+        // Without this insert, that subscription is completely dead and the UI relies solely
+        // on inefficient HTTP polling to detect new inbound messages.
+        const { error: webhookEventError } = await supabase.from("webhook_events").insert({
+          lead_id: lead.id,
+          event_type: "MESSAGES_UPSERT",
+          raw_payload: body,
+          received_at: now,
+        });
+
+        if (webhookEventError) {
+          // Non-fatal — realtime is a nice-to-have; the lead status is already updated
+          console.warn(`[Webhook] Failed to insert webhook_event for lead ${lead.id}:`, webhookEventError.message);
+        }
 
         // Note: We do NOT cancel the BullMQ job here because:
         // 1. Job IDs may not be predictable from here (we'd need Redis access)

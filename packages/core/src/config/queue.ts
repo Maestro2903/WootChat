@@ -6,6 +6,7 @@ export const QUEUE_NAME = 'message-queue';
 export const connection = {
   host: env.redisHost,
   port: env.redisPort,
+  username: env.redisUsername,
   password: env.redisPassword,
   tls: env.redisTls ? {} : undefined,
 };

@@ -4,6 +4,7 @@ import { Queue } from "bullmq";
 const connection = {
   host: process.env.REDIS_HOST || "localhost",
   port: parseInt(process.env.REDIS_PORT || "6379", 10),
+  username: process.env.REDIS_USERNAME || "default",
   password: process.env.REDIS_PASSWORD,
   tls: process.env.REDIS_TLS === "true" ? {} : undefined,
 };
@@ -21,8 +22,12 @@ export async function GET() {
   const messageQueue = getMessageQueue();
 
   try {
-    const failedJobs = await messageQueue.getFailed();
-    
+    // Fetch the most recent 100 failed jobs only — bounded to prevent OOM.
+    // getFailed(start, end) uses Redis LRANGE under the hood, so this is O(page_size)
+    // not O(total_failed_jobs). Previously, getFailed() with no arguments fetched
+    // every failed job ever, which would crash the process at scale.
+    const failedJobs = await messageQueue.getFailed(0, 99);
+
     // Filter by Clerk ownerId and map to dashboard-friendly format
     const tenantFailed = failedJobs
       .filter((job: any) => job.data?.ownerId === userId)

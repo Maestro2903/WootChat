@@ -252,9 +252,28 @@ export async function retryLead(leadId: string) {
 // Health API
 // ──────────────────────────────────────────
 
-export async function getHealth() {
-  // TODO: Implement actual health check or Evolution API check
-  return { success: true, data: { status: 'ok', evolution: { connected: true } } };
+export interface HealthStatus {
+  status: 'healthy' | 'degraded' | 'disconnected';
+  evolution: {
+    connected: boolean;
+    reachable: boolean;
+    state: string;
+    latencyMs?: number;
+  };
+  database: {
+    connected: boolean;
+    latencyMs?: number;
+  };
+  instance: {
+    exists: boolean;
+    status: string | null;
+    instanceName: string | null;
+  };
+  checkedAt: string;
+}
+
+export async function getHealth(): Promise<{ success: boolean; data: HealthStatus }> {
+  return fetchAPI<{ success: boolean; data: HealthStatus }>('/api/health');
 }
 
 // ──────────────────────────────────────────

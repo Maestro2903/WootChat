@@ -97,7 +97,9 @@ function PolicyCard({
 export default function SettingsPage() {
   const [health, setHealth] = useState<{
     status: string
-    evolution: { connected: boolean; state?: string }
+    evolution: { connected: boolean; reachable?: boolean; state?: string; latencyMs?: number }
+    database?: { connected: boolean; latencyMs?: number }
+    instance?: { exists: boolean; status: string | null; instanceName: string | null }
   } | null>(null)
   const [user, setUser] = useState<{ id: string; email: string; role?: string; avatar_url?: string; name?: string } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -265,12 +267,17 @@ export default function SettingsPage() {
             iconBg="#f1f0ee"
             iconColor="#191919"
             title="Backend API Service"
-            description="Core application server, database, and BullMQ job manager"
+            description={`Core application server, database, and BullMQ job manager${health?.database?.latencyMs != null ? ` · DB ${health.database.latencyMs}ms` : ''}`}
             status={
               loading ? (
                 <Loader2 size={16} className="animate-spin text-[var(--muted-foreground)]" aria-label="Checking status" />
+              ) : health?.status === 'degraded' ? (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                  <AlertTriangle size={12} aria-hidden="true" />
+                  Degraded
+                </div>
               ) : (
-                <StatusChip ok={health?.status === "healthy"} label={health?.status === "healthy" ? "Online" : "Offline"} />
+                <StatusChip ok={health?.status === 'healthy'} label={health?.status === 'healthy' ? 'Online' : 'Offline'} />
               )
             }
           />
@@ -280,14 +287,14 @@ export default function SettingsPage() {
             iconBg="#dcfce7"
             iconColor="#16a34a"
             title="Evolution API (WhatsApp)"
-            description={`Message transmission gateway${health?.evolution?.state ? ` · State: ${health.evolution.state}` : ""}`}
+            description={`Message transmission gateway${health?.evolution?.state ? ` · State: ${health.evolution.state}` : ''}${health?.evolution?.latencyMs != null ? ` · ${health.evolution.latencyMs}ms` : ''}`}
             status={
               loading ? (
                 <Loader2 size={16} className="animate-spin text-[var(--muted-foreground)]" aria-label="Checking status" />
               ) : (
                 <StatusChip
                   ok={health?.evolution?.connected ?? false}
-                  label={health?.evolution?.connected ? "Connected" : "Disconnected"}
+                  label={health?.evolution?.connected ? 'Connected' : health?.evolution?.reachable === false ? 'Unreachable' : 'Disconnected'}
                 />
               )
             }

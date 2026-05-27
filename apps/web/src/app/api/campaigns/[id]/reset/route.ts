@@ -1,3 +1,17 @@
+/**
+ * POST /api/campaigns/[id]/reset
+ *
+ * Resets a campaign to draft state.
+ *
+ * HARDENING (pre-launch):
+ *  - Fetches actual campaign step numbers from DB instead of hardcoding 0–20.
+ *  - Purges job IDs for ALL discovered steps, not just the first 21.
+ *  - Second-pass scan: iterates delayed + waiting jobs and removes any that
+ *    match the campaign's ID prefix — catches orphaned jobs from unusual
+ *    step numbering schemes or direct Redis injections.
+ *  - Cleans both deterministic "campaign-" and "single-lead-" job ID formats.
+ */
+
 import { getClerkSupabaseClient } from "@/utils/supabase/server";
 import { auth } from "@clerk/nextjs/server";
 import { Queue } from "bullmq";
@@ -7,6 +21,7 @@ type Params = { params: Promise<{ id: string }> };
 const connection = {
   host: process.env.REDIS_HOST || "localhost",
   port: parseInt(process.env.REDIS_PORT || "6379", 10),
+  username: process.env.REDIS_USERNAME || "default",
   password: process.env.REDIS_PASSWORD,
   tls: process.env.REDIS_TLS === "true" ? {} : undefined,
 };
@@ -46,45 +61,104 @@ export async function POST(_req: Request, { params }: Params) {
     return Response.json({ error: "Campaign not found" }, { status: 404 });
   }
 
-  // Fetch all leads in this campaign to clear their jobs
+  // Fetch all leads in this campaign
   const { data: leads } = await supabase
     .from("leads")
     .select("id")
     .eq("campaign_id", id);
 
-  // ── Purge outstanding Redis jobs for this campaign ─────────────────────────
+  // ── PHASE 3: Dynamic step discovery ───────────────────────────────────────
+  // Fetch actual campaign_steps to know the real step range.
+  // This replaces the hardcoded 0–20 loop which left orphaned jobs for
+  // campaigns with more than 21 steps.
+  const { data: campaignSteps } = await supabase
+    .from("campaign_steps")
+    .select("step_number")
+    .eq("campaign_id", id)
+    .order("step_number", { ascending: true });
+
+  // Build the set of step numbers to purge from. Always include steps 0–20 as a
+  // safety floor (covers legacy single-step campaigns with no campaign_steps rows),
+  // then union in any discovered step numbers.
+  const discoveredSteps = new Set<number>(
+    (campaignSteps ?? []).map((s: { step_number: number }) => s.step_number)
+  );
+  // Ensure we always cover step 0 even if no campaign_steps rows exist
+  for (let i = 0; i <= Math.max(20, Math.max(0, ...(discoveredSteps.size ? [...discoveredSteps] : [0]))); i++) {
+    discoveredSteps.add(i);
+  }
+  const stepNumbers = [...discoveredSteps];
+
+  console.log(
+    `[Reset] Campaign ${id}: purging jobs for ${stepNumbers.length} step(s) ` +
+    `across ${(leads ?? []).length} lead(s). Steps: [${stepNumbers.join(', ')}]`
+  );
+
+  // ── Purge deterministic job IDs for all leads × all steps ───────────────
   if (leads && leads.length > 0) {
     const messageQueue = getMessageQueue();
-    try {
-      for (const lead of leads) {
-        // Purge deterministic Job IDs for steps 0 to 20
-        for (let step = 0; step <= 20; step++) {
-          const jobId = `campaign-${id}-lead-${lead.id}-step-${step}`;
-          const singleJobId = `single-lead-${lead.id}-step-${step}`;
-          
-          try {
-            const job = await messageQueue.getJob(jobId);
-            if (job) {
-              await job.remove();
-              console.log(`[Reset] Removed queued campaign job: ${jobId}`);
-            }
-          } catch (jobErr) {
-            console.error(`[Reset] Failed to remove job ${jobId}:`, jobErr);
-          }
+    let removedCount = 0;
+    let errorCount = 0;
 
-          try {
-            const singleJob = await messageQueue.getJob(singleJobId);
-            if (singleJob) {
-              await singleJob.remove();
-              console.log(`[Reset] Removed single run job: ${singleJobId}`);
+    try {
+      // Pass 1: Remove known deterministic job IDs
+      for (const lead of leads) {
+        for (const step of stepNumbers) {
+          const jobIds = [
+            `campaign-${id}-lead-${lead.id}-step-${step}`,
+            `single-lead-${lead.id}-step-${step}`,
+          ];
+
+          for (const jobId of jobIds) {
+            try {
+              const job = await messageQueue.getJob(jobId);
+              if (job) {
+                await job.remove();
+                removedCount++;
+                console.log(`[Reset] Removed job: ${jobId}`);
+              }
+            } catch (jobErr: any) {
+              errorCount++;
+              console.error(`[Reset] Failed to remove job ${jobId}:`, jobErr?.message ?? jobErr);
             }
-          } catch (jobErr) {
-            console.error(`[Reset] Failed to remove job ${singleJobId}:`, jobErr);
           }
         }
       }
-    } catch (qErr) {
-      console.error("[Reset] Failed to connect and clean up Redis queue jobs:", qErr);
+
+      // Pass 2: Broad scan of delayed + waiting jobs for this campaign prefix.
+      // This catches any jobs that slipped through pass 1 (e.g. unusual job ID
+      // formats, jobs added by external tooling, or step numbers beyond the
+      // DB-persisted range).
+      try {
+        const campaignJobPrefix = `campaign-${id}-`;
+        const [delayedJobs, waitingJobs] = await Promise.all([
+          messageQueue.getJobs(['delayed']),
+          messageQueue.getJobs(['waiting']),
+        ]);
+
+        const broadScanJobs = [...delayedJobs, ...waitingJobs];
+        for (const job of broadScanJobs) {
+          if (job.id && job.id.startsWith(campaignJobPrefix)) {
+            try {
+              await job.remove();
+              removedCount++;
+              console.log(`[Reset] Broad-scan removed orphaned job: ${job.id}`);
+            } catch (scanErr: any) {
+              errorCount++;
+              console.error(`[Reset] Broad-scan failed to remove job ${job.id}:`, scanErr?.message ?? scanErr);
+            }
+          }
+        }
+      } catch (scanErr: any) {
+        // Non-fatal — pass 1 already handles the common cases
+        console.warn(`[Reset] Broad-scan encountered an error (non-fatal):`, scanErr?.message ?? scanErr);
+      }
+
+      console.log(
+        `[Reset] Queue cleanup complete: removed=${removedCount} errors=${errorCount}`
+      );
+    } catch (qErr: any) {
+      console.error("[Reset] Failed to connect to Redis queue for cleanup:", qErr?.message ?? qErr);
     } finally {
       await messageQueue.close();
     }

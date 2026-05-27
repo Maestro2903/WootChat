@@ -9,6 +9,7 @@ function requireEnv(key: string): string {
 export const env = {
   redisHost: process.env.REDIS_HOST || 'localhost',
   redisPort: parseInt(process.env.REDIS_PORT || '6379', 10),
+  redisUsername: process.env.REDIS_USERNAME || 'default',
   redisPassword: requireEnv('REDIS_PASSWORD'),
   redisTls: process.env.REDIS_TLS === 'true',
   evolutionApiUrl: process.env.EVOLUTION_API_URL || 'http://localhost:8080',

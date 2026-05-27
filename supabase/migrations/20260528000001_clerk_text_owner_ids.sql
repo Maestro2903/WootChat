@@ -10,7 +10,44 @@
 -- ORDER:
 --   Must drop ALL policies before altering column types (Postgres
 --   prevents altering columns that are referenced in policy definitions).
+--   This includes the Clerk policies created at the bottom of THIS migration,
+--   so that re-runs after a partial failure are idempotent.
 -- ============================================================
+
+-- ── STEP 0: Drop Clerk policies (in case this migration partially ran before) ─
+-- These are the policies created at the END of this file. If a prior push
+-- failed mid-way, these policies may already exist and will block ALTER COLUMN.
+
+drop policy if exists "clerk: view own campaigns"        on public.campaigns;
+drop policy if exists "clerk: insert own campaigns"      on public.campaigns;
+drop policy if exists "clerk: update own campaigns"      on public.campaigns;
+drop policy if exists "clerk: delete own campaigns"      on public.campaigns;
+
+drop policy if exists "clerk: view own templates"        on public.templates;
+drop policy if exists "clerk: insert own templates"      on public.templates;
+drop policy if exists "clerk: update own templates"      on public.templates;
+drop policy if exists "clerk: delete own templates"      on public.templates;
+
+drop policy if exists "clerk: view own campaign_steps"   on public.campaign_steps;
+drop policy if exists "clerk: insert own campaign_steps" on public.campaign_steps;
+drop policy if exists "clerk: update own campaign_steps" on public.campaign_steps;
+drop policy if exists "clerk: delete own campaign_steps" on public.campaign_steps;
+
+drop policy if exists "clerk: view own leads"            on public.leads;
+drop policy if exists "clerk: insert own leads"          on public.leads;
+drop policy if exists "clerk: update own leads"          on public.leads;
+drop policy if exists "clerk: delete own leads"          on public.leads;
+
+drop policy if exists "clerk: view own message logs"     on public.message_logs;
+drop policy if exists "clerk: insert own message logs"   on public.message_logs;
+drop policy if exists "clerk: update own message logs"   on public.message_logs;
+drop policy if exists "clerk: delete own message logs"   on public.message_logs;
+
+drop policy if exists "clerk: view own instances"        on public.whatsapp_instances;
+drop policy if exists "clerk: insert own instances"      on public.whatsapp_instances;
+drop policy if exists "clerk: update own instances"      on public.whatsapp_instances;
+drop policy if exists "clerk: delete own instances"      on public.whatsapp_instances;
+
 
 -- ── STEP 1: Drop all auth.uid()-based RLS policies ───────────────────────────
 
