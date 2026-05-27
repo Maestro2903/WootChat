@@ -1,26 +1,15 @@
 import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 
 const PROXY_TIMEOUT_MS = 15000;
 
 async function handleProxy(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
+  const authError = userId ? null : new Error("Unauthorized");
   
-  let user = null;
-  let authError = null;
-
-  const authHeader = request.headers.get('Authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    const { data, error } = await supabase.auth.getUser(token);
-    user = data?.user;
-    authError = error;
-  } else {
-    const { data, error } = await supabase.auth.getUser();
-    user = data?.user;
-    authError = error;
-  }
+  const supabase = await getClerkSupabaseClient();
 
   if (authError || !user) {
     console.error(`[Evolution Proxy] Auth Error:`, authError?.message || "No user found");

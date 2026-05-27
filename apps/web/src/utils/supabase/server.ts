@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { auth } from "@clerk/nextjs/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -97,5 +99,25 @@ export const createClient = async (cookieStore: Awaited<ReturnType<typeof cookie
         },
       },
     },
+  );
+};
+
+export const getClerkSupabaseClient = async () => {
+  const { getToken } = await auth();
+  const token = await getToken();
+
+  return createSupabaseClient(
+    supabaseUrl!,
+    supabaseKey!,
+    {
+      global: {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      },
+      auth: {
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        persistSession: false,
+      },
+    }
   );
 };

@@ -21,7 +21,8 @@ import {
   Server,
 } from "lucide-react";
 import { getHealth } from "@/lib/api";
-import { getBrowserClient } from "@/utils/supabase/browser-singleton";
+import { useUser, useClerk } from "@clerk/nextjs";
+import { invalidateClerkToken } from "@/utils/clerk/token";
 import { useRouter } from "next/navigation";
 
 const navItems = [
@@ -75,24 +76,15 @@ const navItems = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
   const [isCollapsed, setIsCollapsed] = useState(true);
-  const [user, setUser] = useState<{ email: string; avatar_url?: string } | null>(null);
   const [health, setHealth] = useState<{ connected: boolean; loading: boolean }>({
     connected: false,
     loading: true,
   });
 
   useEffect(() => {
-    const supabase = getBrowserClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user?.email) {
-        setUser({ 
-            email: data.user.email,
-            avatar_url: data.user.user_metadata?.avatar_url 
-        });
-      }
-    });
-
     const checkHealth = async () => {
       try {
         const res = await getHealth();
@@ -102,15 +94,19 @@ export default function Sidebar() {
       }
     };
     checkHealth();
-    const interval = setInterval(checkHealth, 60000); // reduced from 30s
+    const interval = setInterval(checkHealth, 60000);
     return () => clearInterval(interval);
   }, []);
+
+  const userEmail = user?.primaryEmailAddress?.emailAddress ?? user?.emailAddresses?.[0]?.emailAddress ?? '';
+  const userAvatar = user?.imageUrl ?? null;
+  const userInitial = userEmail.charAt(0).toUpperCase() || (user?.firstName?.charAt(0) ?? '?');
 
   return (
     <aside
       className={`${
         isCollapsed ? "w-[72px]" : "w-64"
-      } h-full bg-white rounded-[20px] border border-transparent shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden shrink-0 transition-all duration-300 ease-in-out relative group`}
+      } h-full bg-white rounded-xl border border-transparent shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden shrink-0 transition-all duration-300 ease-in-out relative group`}
       aria-label="Main navigation"
     >
       {/* Logo */}
@@ -173,6 +169,22 @@ export default function Sidebar() {
 
       {/* Bottom Status & Toggle */}
       <div className={`py-4 flex flex-col gap-2 ${isCollapsed ? "px-2" : "px-3"}`}>
+        {/* Health indicator */}
+        <div className={`flex items-center rounded-xl transition-all duration-200 text-[#6b6b6b] ${isCollapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"}`}>
+          {health.loading ? (
+            <Loader2 size={16} className="animate-spin flex-shrink-0 text-[#6b6b6b]" />
+          ) : health.connected ? (
+            <CheckCircle2 size={16} className="flex-shrink-0 text-emerald-500" />
+          ) : (
+            <XCircle size={16} className="flex-shrink-0 text-red-400" />
+          )}
+          {!isCollapsed && (
+            <span className="text-[13px] font-medium whitespace-nowrap">
+              {health.loading ? "Checking..." : health.connected ? "Evolution connected" : "Evolution offline"}
+            </span>
+          )}
+        </div>
+
         {/* Toggle Button */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
@@ -185,23 +197,23 @@ export default function Sidebar() {
           )}
         </button>
 
-        {/* User Profile */}
-        {user && (
+        {/* User Profile — shown when Clerk session is loaded */}
+        {isLoaded && user && (
           <div className={`flex items-center rounded-xl transition-all duration-200 border border-[#e5e3df]/40 bg-[#faf9f7] ${isCollapsed ? "justify-center p-2" : "p-2 gap-3"}`}>
             <div className="w-8 h-8 rounded-full bg-[#f05a3b] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 overflow-hidden">
-              {user.avatar_url ? (
-                <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+              {userAvatar ? (
+                <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                user.email.charAt(0).toUpperCase()
+                userInitial
               )}
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium text-[#191919] truncate leading-tight" title={user.email}>{user.email}</p>
+                <p className="text-[13px] font-medium text-[#191919] truncate leading-tight" title={userEmail}>{userEmail}</p>
                 <button 
                   onClick={async () => {
-                    const supabase = getBrowserClient();
-                    await supabase.auth.signOut();
+                    invalidateClerkToken();
+                    await signOut();
                     router.push('/login');
                   }}
                   className="text-[11px] text-[#6b6b6b] hover:text-red-500 font-medium mt-0.5 flex items-center gap-1 transition-colors"

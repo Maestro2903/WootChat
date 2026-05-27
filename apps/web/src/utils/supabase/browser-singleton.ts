@@ -1,69 +1,77 @@
 /**
- * Singleton Supabase browser client.
+ * Supabase browser client utilities.
  *
- * WHY THIS EXISTS:
- * `createBrowserClient()` starts an internal `autoRefreshToken` timer that
- * silently refreshes the JWT and WRITES new chunked `sb-*` cookies to the
- * browser. If you call `createBrowserClient()` on every function call or
- * component render, you spawn multiple independent autoRefresh timers that
- * all race to write cookies — causing chunk accumulation and HTTP 431.
- *
- * This module guarantees exactly ONE browser client instance per page lifetime.
+ * CHANGED: Supabase is now used as a database only — Clerk handles auth.
+ * - `getAccessToken` removed (use `getClerkToken` from `@/utils/clerk/token` instead)
+ * - `getBrowserClient` kept for public/anonymous reads (no auth headers)
+ * - `getClerkSupabaseClient` returns a Supabase client authenticated with the
+ *    current Clerk session JWT so that RLS policies still enforce ownership.
+ *    The client is memoized per token — no new instance created unless the JWT changes.
  */
-import { createBrowserClient } from '@supabase/ssr';
+
+import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getClerkToken } from '@/utils/clerk/token';
 
-let _instance: SupabaseClient | null = null;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
-export function getBrowserClient(): SupabaseClient {
-  if (!_instance) {
-    const isBrowser = typeof window !== 'undefined';
-
-    _instance = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-      {
-        cookies: {
-          encode: 'tokens-only',
-          ...(isBrowser
-            ? {}
-            : {
-                getAll: () => [],
-                setAll: () => {},
-              }),
-        },
-        auth: {
-          autoRefreshToken: isBrowser,
-          detectSessionInUrl: isBrowser,
-          persistSession: isBrowser,
-          ...(isBrowser
-            ? {}
-            : {
-                userStorage: {
-                  getItem: () => null,
-                  setItem: () => {},
-                  removeItem: () => {},
-                },
-              }),
-        },
-      },
-    );
-  }
-  return _instance;
-}
+// ── Anonymous singleton ────────────────────────────────────────────────────
+let _anonInstance: SupabaseClient | null = null;
 
 /**
- * Get the current access token without triggering a session refresh.
- * Uses the in-memory cached session from the singleton client.
- *
- * Falls back to null gracefully — callers should handle unauthenticated state.
+ * Anonymous Supabase client (no auth headers). SSR-safe — no window access.
+ * Use this for public reads or when you pass auth via headers explicitly.
  */
-export async function getAccessToken(): Promise<string | null> {
-  try {
-    const supabase = getBrowserClient();
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
-  } catch {
-    return null;
+export function getBrowserClient(): SupabaseClient {
+  if (!_anonInstance) {
+    _anonInstance = createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        persistSession: false,
+      },
+    });
   }
+  return _anonInstance;
+}
+
+
+// ── Clerk-authenticated singleton ─────────────────────────────────────────
+// Memoized per-token: reuse the same client while the JWT hasn't changed.
+// When the Clerk token rotates (every ~60s), a fresh client is created once.
+let _clerkClient: SupabaseClient | null = null;
+let _clerkClientToken: string | null = null;
+
+/**
+ * Returns a Supabase client authenticated with the current Clerk session JWT.
+ *
+ * WHY: With Clerk as Third-Party Auth provider in Supabase, passing the Clerk JWT
+ * as the Authorization header tells Supabase to trust the token and use the
+ * embedded `sub` claim as `auth.uid()` for RLS policies.
+ *
+ * PERFORMANCE: The client is memoized — if the token hasn't changed since the
+ * last call, the exact same client instance is returned with zero allocation cost.
+ */
+export async function getClerkSupabaseClient(): Promise<SupabaseClient> {
+  const token = await getClerkToken();
+
+  // Return memoized client if token is unchanged
+  if (_clerkClient && token === _clerkClientToken) {
+    return _clerkClient;
+  }
+
+  _clerkClientToken = token;
+  _clerkClient = createClient(supabaseUrl, supabaseKey, {
+    global: {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
+
+  return _clerkClient;
 }

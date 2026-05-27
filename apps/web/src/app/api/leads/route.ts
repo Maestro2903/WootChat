@@ -3,8 +3,8 @@
  * Manually add a single lead to a campaign.
  */
 
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 
 const PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
 
@@ -15,9 +15,11 @@ function normalizePhone(phone: string): string {
 }
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -38,9 +40,6 @@ export async function POST(request: Request) {
 
   if (!campaignId) {
     return Response.json({ error: "campaignId is required" }, { status: 400 });
-  }
-  if (!businessName?.trim()) {
-    return Response.json({ error: "businessName is required" }, { status: 400 });
   }
   if (!phoneNumber?.trim()) {
     return Response.json({ error: "phoneNumber is required" }, { status: 400 });
@@ -85,7 +84,7 @@ export async function POST(request: Request) {
     .insert({
       campaign_id: campaignId,
       owner_id: user.id,
-      business_name: businessName.trim(),
+      business_name: businessName?.trim() || null,
       phone_number: normalizedPhone,
       status: "pending",
     })

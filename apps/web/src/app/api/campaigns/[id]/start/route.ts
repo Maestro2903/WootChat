@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { Queue } from "bullmq";
 
 // Inline type to avoid workspace package resolution in Next.js API routes
@@ -47,9 +47,11 @@ function randomBetween(min: number, max: number): number {
 
 export async function POST(_req: Request, { params }: Params) {
   const { id } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -68,6 +70,20 @@ export async function POST(_req: Request, { params }: Params) {
 
   if (campaign.status === "running") {
     return Response.json({ error: "Campaign is already running" }, { status: 400 });
+  }
+
+  // ── Verify user has a connected WhatsApp instance ─────────────────────────
+  const { data: instance, error: instanceError } = await supabase
+    .from("whatsapp_instances")
+    .select("status")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (instanceError || !instance || instance.status !== "connected") {
+    return Response.json(
+      { error: "You must connect a WhatsApp number under 'Connections' and ensure it is fully linked before launching a campaign." },
+      { status: 400 }
+    );
   }
 
   // Fetch pending leads

@@ -162,7 +162,7 @@ export default function TemplatesPage() {
       )}
 
       {/* Table */}
-      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+      <div className="bg-[var(--card)] rounded-xl overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
         <Table>
           <TableHeader>
             <TableRow>

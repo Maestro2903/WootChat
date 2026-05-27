@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
         {/* Recent Campaigns Table */}
         <div className="lg:col-span-2">
-          <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="bg-[var(--card)] rounded-xl overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
             <div className="flex items-center justify-between px-6 py-5 border-b border-[#e5e3df]/40">
               <h2 className="text-sm font-semibold text-[var(--foreground)]">Recent Campaigns</h2>
               <Button variant="ghost" size="sm" asChild>
@@ -344,7 +344,7 @@ export default function DashboardPage() {
 
         {/* Queue Health Panel */}
         <div className="space-y-4">
-          <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="bg-[var(--card)] rounded-xl overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
             <div className="px-6 py-5 border-b border-[#e5e3df]/40">
               <h2 className="text-sm font-semibold text-[var(--foreground)]">Queue Health</h2>
               <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">Real-time job status</p>
@@ -381,7 +381,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-[var(--card)] rounded-[20px] p-6 shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+          <div className="bg-[var(--card)] rounded-xl p-6 shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
             <h3 className="text-sm font-semibold text-[var(--foreground)] mb-3">Quick Actions</h3>
             <div className="space-y-2">
               <Button variant="outline" className="w-full justify-start text-xs gap-2" onClick={() => setShowModal(true)}>

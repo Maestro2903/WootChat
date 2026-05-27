@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import type { MutableRefObject } from "react";
-import { getAccessToken } from "@/utils/supabase/browser-singleton";
+import { getClerkToken } from "@/utils/clerk/token";
 
 export type EvoConnectionState =
   | "open"
@@ -114,10 +114,10 @@ export function useEvolutionStream({
     // Do NOT set stoppedRef here — we're reconnecting, not stopping
     closeEventSource();
 
-    // Get auth token from singleton (no new autoRefreshToken timer spawned)
+    // Get Clerk auth token (no Supabase dependency)
     let token: string | undefined;
     try {
-      token = (await getAccessToken()) ?? undefined;
+      token = (await getClerkToken()) ?? undefined;
     } catch { /* proceed without token — server cookie auth will be used */ }
 
     // Guard again: user may have called stop() during the async token fetch

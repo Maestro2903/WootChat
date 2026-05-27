@@ -1047,7 +1047,7 @@ export function MessageComposer({
       {/* Main composer row */}
       <div
         className={cn(
-          "w-full rounded-[24px] shadow-sm flex items-end relative transition-all duration-200",
+          "w-full rounded-2xl shadow-sm flex items-end relative transition-all duration-200",
           "focus-within:shadow-[0_8px_30px_rgba(0,0,0,0.08)] focus-within:ring-1 focus-within:ring-[var(--border)]",
           "bg-[var(--card)] border border-[var(--border)]"
         )}

@@ -1,12 +1,12 @@
 const DEFAULT_INSTANCE = process.env.NEXT_PUBLIC_EVOLUTION_INSTANCE || 'Alloy HQ';
 
-import { getAccessToken } from '@/utils/supabase/browser-singleton';
+import { getClerkToken } from '@/utils/clerk/token';
 
 async function evoFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `/api/evolution/${path}`;
   
-  // Use singleton client — no new autoRefreshToken timer spawned
-  const token = await getAccessToken();
+  // Use Clerk session token — no Supabase auth dependency
+  const token = await getClerkToken();
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',

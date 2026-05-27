@@ -78,7 +78,7 @@ function PolicyCard({
   description: string
 }) {
   return (
-    <div className="flex items-start gap-3 p-5 bg-[var(--card)] rounded-[16px] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+    <div className="flex items-start gap-3 p-5 bg-[var(--card)] rounded-xl shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
         style={{ background: iconBg }}
@@ -194,7 +194,7 @@ export default function SettingsPage() {
 
       <div className="space-y-10">
       {/* Account Details */}
-      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+      <div className="bg-[var(--card)] rounded-xl overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
         <div className="px-6 py-5 border-b border-[#e5e3df]/40 flex items-center gap-2">
           <User size={16} className="text-[var(--primary)]" aria-hidden="true" />
           <div>
@@ -253,7 +253,7 @@ export default function SettingsPage() {
       </div>
 
       {/* System Connections */}
-      <div className="bg-[var(--card)] rounded-[20px] overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
+      <div className="bg-[var(--card)] rounded-xl overflow-hidden shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.02)] border border-transparent">
         <div className="px-6 py-5 border-b border-[#e5e3df]/40">
           <h2 className="text-sm font-semibold text-[var(--foreground)]">System Connections</h2>
           <p className="text-xs text-[var(--muted-foreground)] mt-0.5">Status of internal services and external APIs</p>

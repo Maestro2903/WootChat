@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { dispatchMessage, type MessagePayload } from "@/lib/evolution";
 
 /**
@@ -13,23 +14,13 @@ import { dispatchMessage, type MessagePayload } from "@/lib/evolution";
  */
 export async function POST(request: Request) {
   // ── Auth ───────────────────────────────────────────────────────────────────
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-
-  // Support both cookie-based auth and Bearer token (for client-side calls)
-  let user = null;
-  const authHeader = request.headers.get("Authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    const { data } = await supabase.auth.getUser(authHeader.split(" ")[1]);
-    user = data?.user;
-  } else {
-    const { data } = await supabase.auth.getUser();
-    user = data?.user;
-  }
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const supabase = await getClerkSupabaseClient();
 
   // ── Instance lookup ────────────────────────────────────────────────────────
   const { data: instanceData, error: instanceError } = await supabase

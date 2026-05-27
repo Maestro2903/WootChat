@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 
 const POLL_MS = 2000;
 const HEARTBEAT_MS = 20000;
@@ -58,24 +59,8 @@ export async function GET(
   { params }: { params: Promise<{ instance: string }> }
 ) {
   // ── Auth ─────────────────────────────────────────────────────────
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-
-  let user = null;
-  const { searchParams } = new URL(request.url);
-  const qpToken = searchParams.get("token");
-  const authHeader = request.headers.get("Authorization");
-
-  if (qpToken) {
-    const { data } = await supabase.auth.getUser(qpToken);
-    user = data?.user;
-  } else if (authHeader?.startsWith("Bearer ")) {
-    const { data } = await supabase.auth.getUser(authHeader.split(" ")[1]);
-    user = data?.user;
-  } else {
-    const { data } = await supabase.auth.getUser();
-    user = data?.user;
-  }
+  const { userId } = await auth();
+  const user = userId ? { id: userId } : null;
 
   if (!user) return new Response("Unauthorized", { status: 401 });
 

@@ -47,7 +47,14 @@
     --border: #e5e3df;
     --input: #e5e3df;
     --ring: #f05a3b;
-    --radius: 8px;
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 24px;
+    --radius-full: 9999px;
+    --radius: var(--radius-md);
 
     /* Sidebar */
     --sidebar-bg: #ffffff;
@@ -136,7 +143,7 @@
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(134,150,160,0.3); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: rgba(134,150,160,0.3); border-radius: var(--radius-full); }
 ::-webkit-scrollbar-thumb:hover { background: rgba(134,150,160,0.5); }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -166,6 +173,42 @@
 @keyframes spin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
+}
+
+/* Live progress bar shimmer glow */
+@keyframes liveGlow {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+/* Radial ring pulse — used by AnimatedCampaignIndicator (running state) */
+@keyframes radialRing {
+  0%   { transform: scale(1);   opacity: 0.6; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Ambient slow idle pulse — used for paused state */
+@keyframes ambientPulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.15); }
+}
+
+/* Three-dot wave ripple — used by sending state */
+@keyframes waveRipple {
+  0%, 60%, 100% { transform: translateY(0); }
+  30%           { transform: translateY(-3px); }
+}
+
+/* Number counter flip */
+@keyframes numberFlip {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Success checkmark draw */
+@keyframes checkDraw {
+  from { stroke-dashoffset: 24; opacity: 0; }
+  to   { stroke-dashoffset: 0;  opacity: 1; }
 }
 
 /* Message entrance — subtle slide-up + fade */
@@ -214,6 +257,12 @@
 .animate-pulse-dot   { animation: pulseDot     2s    ease-in-out infinite; }
 .animate-spin        { animation: spin         0.75s linear    infinite; }
 .msg-enter           { animation: msgEnter     0.2s  cubic-bezier(0.2,0,0,1) forwards; }
+.animate-live-glow   { animation: liveGlow     2s    linear infinite; }
+.animate-radial-ring { animation: radialRing   1.4s  ease-out infinite; }
+.animate-ambient     { animation: ambientPulse 2.5s  ease-in-out infinite; }
+.animate-wave-dot    { animation: waveRipple   1.2s  ease-in-out infinite; }
+.animate-number-flip { animation: numberFlip   0.2s  ease-out forwards; }
+.animate-check-draw  { animation: checkDraw    0.35s cubic-bezier(0.2,0,0,1) forwards; }
 
 /* Stagger children */
 .stagger > *:nth-child(1) { animation: fadeIn 0.22s ease-out 0ms   forwards; opacity: 0; }
@@ -236,7 +285,7 @@
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -18,9 +18,11 @@ function toCamel(row: Record<string, unknown>): Record<string, unknown> {
 
 export async function GET(_req: Request, { params }: Params) {
   const { id } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -79,9 +81,11 @@ export async function GET(_req: Request, { params }: Params) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const { id } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -119,9 +123,11 @@ export async function PATCH(request: Request, { params }: Params) {
 
 export async function DELETE(_req: Request, { params }: Params) {
   const { id } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

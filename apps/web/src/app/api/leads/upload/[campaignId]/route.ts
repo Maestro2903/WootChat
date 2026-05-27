@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 
 const PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
 
@@ -7,9 +7,11 @@ type Params = { params: Promise<{ campaignId: string }> };
 
 export async function POST(request: Request, { params }: Params) {
   const { campaignId } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -62,7 +64,7 @@ export async function POST(request: Request, { params }: Params) {
       newLeads.map((lead) => ({
         campaign_id: campaignId,
         owner_id: user.id,
-        business_name: lead.businessName,
+        business_name: lead.businessName || null,
         phone_number: lead.phoneNumber,
         status: "pending",
       }))
@@ -96,8 +98,8 @@ function parseCSV(text: string): {
   const businessNameIdx = headers.indexOf("business_name");
   const phoneIdx = headers.indexOf("phone_number");
 
-  if (businessNameIdx === -1 || phoneIdx === -1) {
-    return { valid: [], invalid: [{ row: 0, reason: "Missing required columns: business_name, phone_number" }] };
+  if (phoneIdx === -1) {
+    return { valid: [], invalid: [{ row: 0, reason: "Missing required column: phone_number" }] };
   }
 
   const valid: { businessName: string; phoneNumber: string }[] = [];
@@ -107,14 +109,10 @@ function parseCSV(text: string): {
   for (let i = 1; i < lines.length; i++) {
     const rowNum = i;
     const cols = splitCsvLine(lines[i]);
-    const businessName = (cols[businessNameIdx] ?? "").trim();
+    const businessName = businessNameIdx !== -1 ? (cols[businessNameIdx] ?? "").trim() : "";
     const rawPhone = (cols[phoneIdx] ?? "").trim();
     const phoneNumber = normalizePhone(rawPhone);
 
-    if (!businessName) {
-      invalid.push({ row: rowNum, reason: "Missing business_name" });
-      continue;
-    }
     if (!phoneNumber) {
       invalid.push({ row: rowNum, reason: "Missing phone_number" });
       continue;

@@ -1,13 +1,14 @@
-import { getBrowserClient, getAccessToken } from '@/utils/supabase/browser-singleton';
+import { getClerkSupabaseClient } from '@/utils/supabase/browser-singleton';
+import { getClerkToken, getClerkUserId } from '@/utils/clerk/token';
 import { toCamelCase, toSnakeCase } from './dbMapping';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
 async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
-  
-  // Inject JWT from the singleton browser client (no new autoRefresh timer spawned)
-  const token = await getAccessToken();
+
+  // Inject Clerk JWT for authenticated API requests
+  const token = await getClerkToken();
 
   const headers: HeadersInit = {
     ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -37,14 +38,14 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
 // ──────────────────────────────────────────
 
 export async function getCampaigns() {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { data, error } = await supabase
     .from('campaigns')
     .select('*')
-    .eq('owner_id', user.id)
+    .eq('owner_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -141,18 +142,18 @@ export async function addLead(campaignId: string, businessName: string, phoneNum
 }
 
 export async function getLeads(campaignId: string, page = 1, limit = 50) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
+  const supabase = await getClerkSupabaseClient();
   const { data, count, error } = await supabase
     .from('leads')
     .select('*', { count: 'exact' })
     .eq('campaign_id', campaignId)
-    .eq('owner_id', user.id)
+    .eq('owner_id', userId)
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -168,14 +169,14 @@ export async function getLeads(campaignId: string, page = 1, limit = 50) {
 }
 
 export async function getAllLeads(page = 1, limit = 50, search?: string) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   let query = supabase
     .from('leads')
     .select('*, campaign:campaigns(name)', { count: 'exact' })
-    .eq('owner_id', user.id);
+    .eq('owner_id', userId);
 
   if (search) {
     query = query.or(`business_name.ilike.%${search}%,phone_number.ilike.%${search}%`);
@@ -264,14 +265,14 @@ export async function getHealth() {
 // ──────────────────────────────────────────
 
 export async function getTemplates() {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { data, error } = await supabase
     .from('templates')
     .select('*')
-    .eq('owner_id', user.id)
+    .eq('owner_id', userId)
     .order('updated_at', { ascending: false });
 
   if (error) throw error;
@@ -279,15 +280,15 @@ export async function getTemplates() {
 }
 
 export async function getTemplate(id: string) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { data, error } = await supabase
     .from('templates')
     .select('*')
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .eq('owner_id', userId)
     .single();
 
   if (error && error.code !== 'PGRST116') throw error;
@@ -295,13 +296,13 @@ export async function getTemplate(id: string) {
 }
 
 export async function createTemplate(data: { name: string; content: string }) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { data: result, error } = await supabase
     .from('templates')
-    .insert(toSnakeCase({ ...data, ownerId: user.id }))
+    .insert(toSnakeCase({ ...data, ownerId: userId }))
     .select()
     .single();
 
@@ -310,15 +311,15 @@ export async function createTemplate(data: { name: string; content: string }) {
 }
 
 export async function updateTemplate(id: string, data: { name?: string; content?: string }) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { data: result, error } = await supabase
     .from('templates')
     .update(toSnakeCase(data))
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .eq('owner_id', userId)
     .select()
     .single();
 
@@ -327,15 +328,15 @@ export async function updateTemplate(id: string, data: { name?: string; content?
 }
 
 export async function deleteTemplate(id: string) {
-  const supabase = getBrowserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const userId = getClerkUserId();
+  if (!userId) throw new Error('Not authenticated');
 
+  const supabase = await getClerkSupabaseClient();
   const { error } = await supabase
     .from('templates')
     .delete()
     .eq('id', id)
-    .eq('owner_id', user.id);
+    .eq('owner_id', userId);
 
   if (error) throw error;
   return { success: true };

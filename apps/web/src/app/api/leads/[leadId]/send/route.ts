@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getClerkSupabaseClient } from "@/utils/supabase/server";
+import { auth } from "@clerk/nextjs/server";
 import { Queue } from "bullmq";
 
 // Inline type to avoid workspace package resolution in Next.js API routes
@@ -43,9 +43,11 @@ function getMessageQueue() {
 
 export async function POST(request: Request, { params }: Params) {
   const { leadId } = await params;
-  const cookieStore = await cookies();
-  const supabase = await createClient(cookieStore);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const user = { id: userId };
+  const supabase = await getClerkSupabaseClient();
+  const authError = null;
 
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { evolution } from "@/lib/evolution-sdk";
-import { getBrowserClient } from "@/utils/supabase/browser-singleton";
+import { getClerkSupabaseClient } from "@/utils/supabase/browser-singleton";
+import { getClerkUserId } from "@/utils/clerk/token";
 import { useEvolutionStream } from "@/hooks/useEvolutionStream";
 import { Button } from "@/components/ui/Button";
 import {
@@ -35,7 +36,6 @@ const QR_REFRESH_INTERVAL_MS = 45_000;
 // ─── Main component ───────────────────────────────────────────────
 
 export default function InstancesPage() {
-  const supabase = getBrowserClient();
 
   const [instance, setInstance] = useState<InstanceRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,25 +76,25 @@ export default function InstancesPage() {
       if (current) {
         // Delete the stale DB record
         try {
-          await supabase.from("whatsapp_instances").delete().eq("instance_name", current.instance_name);
+          const db = await getClerkSupabaseClient();
+          await db.from("whatsapp_instances").delete().eq("instance_name", current.instance_name);
         } catch { /* non-fatal */ }
         setInstance(null);
         instanceRef.current = null;
       }
       setReconciling(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [supabase]),
+    }, []),
     onConnected: useCallback(async () => {
       console.log("[Page] onConnected fired");
       // Use ref so we always have the current instance — not a stale closure
       const current = instanceRef.current;
       if (!current) return;
 
-      // ── Fix 5: Fast-path — fetch single instance state instead of all instances
-      // This is faster and avoids racing against other instances in the list response
+      // ── Fast-path — fetch single instance state instead of all instances
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        const userId = getClerkUserId();
+        if (!userId) return;
 
         // Optimistically update UI immediately — don't wait for DB roundtrip
         setInstance(prev => prev ? { ...prev, status: "connected" } : null);
@@ -103,10 +103,11 @@ export default function InstancesPage() {
         const list: any[] = await evolution.instances.fetch() as any[];
         const evo = list.find((i: any) => i.name === current.instance_name);
         if (evo) {
-          const { data } = await supabase
+          const db = await getClerkSupabaseClient();
+          const { data } = await db
             .from("whatsapp_instances")
             .upsert({
-              user_id: user.id,
+              user_id: userId,
               instance_name: evo.name,
               evolution_instance_id: evo.id,
               api_token: evo.token,
@@ -126,15 +127,17 @@ export default function InstancesPage() {
         // Optimistic update already applied above — UI shows connected regardless
       }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [supabase]), // instanceRef is a ref — intentionally excluded from deps
+    }, []), // instanceRef is a ref — intentionally excluded from deps
     onDisconnected: useCallback(() => {
       console.log("[Page] onDisconnected fired");
       const current = instanceRef.current;
       if (!current) return;
       setInstance(prev => prev ? { ...prev, status: "disconnected", phone_number: null, profile_name: null } : null);
-      supabase.from("whatsapp_instances").update({ status: "disconnected" }).eq("instance_name", current.instance_name).then(() => {});
+      getClerkSupabaseClient().then(db => {
+        db.from("whatsapp_instances").update({ status: "disconnected" }).eq("instance_name", current.instance_name);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [supabase]), // instanceRef is a ref — intentionally excluded from deps
+    }, []), // instanceRef is a ref — intentionally excluded from deps
   });
 
   // Derived: use stream QR if available, otherwise local QR
@@ -202,18 +205,16 @@ export default function InstancesPage() {
   // ─── DB helpers ─────────────────────────────────────────────────
 
   const upsertInstanceToDb = useCallback(async (userId: string, evo: any) => {
-    // ── Fix 6: Use "connecting" for ambiguous states instead of "disconnected" ──
-    // Evolution may be mid-session-restoration at load time. Marking as "disconnected"
-    // causes the page to show stale disconnected state even though SSE will correct it
-    // within a couple of seconds. "connecting" is a safe interim status.
+    // Use "connecting" for ambiguous states — Evolution may be mid-session-restoration.
     const evoStatus = evo.connectionStatus;
     const dbStatus = evoStatus === "open"
       ? "connected"
       : evoStatus === "close" || evoStatus === "disconnected"
         ? "disconnected"
-        : "connecting"; // covers: connecting, undefined, unknown, etc.
+        : "connecting";
 
-    const { data, error } = await supabase
+    const db = await getClerkSupabaseClient();
+    const { data, error } = await db
       .from("whatsapp_instances")
       .upsert({
         user_id: userId,
@@ -230,7 +231,7 @@ export default function InstancesPage() {
       .single();
     if (!error && data) setInstance(data);
     return { data, error };
-  }, [supabase]);
+  }, []);
 
   // ─── Initial load + reconciliation ───────────────────────────────
   //
@@ -242,14 +243,16 @@ export default function InstancesPage() {
   const fetchAndSync = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const userId = getClerkUserId();
+      if (!userId) return;
+
+      const db = await getClerkSupabaseClient();
 
       // Step A: What does our DB say?
-      const { data: dbInst } = await supabase
+      const { data: dbInst } = await db
         .from("whatsapp_instances")
         .select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .single();
 
       // Step B: What does Evolution actually have?
@@ -262,25 +265,25 @@ export default function InstancesPage() {
         return;
       }
 
-      const instanceName = `user_${user.id.replace(/-/g, "").substring(0, 10)}`;
+      const instanceName = `user_${userId.replace(/-/g, "").substring(0, 10)}`;
       const evoInst = evoList.find((i: any) => i.name === instanceName);
 
       if (dbInst && evoInst) {
         // ✅ Both agree — update DB with latest Evolution data and set state
         console.log("[Sync] DB + Evolution both have instance — syncing");
-        await upsertInstanceToDb(user.id, evoInst);
+        await upsertInstanceToDb(userId, evoInst);
 
       } else if (!dbInst && evoInst) {
         // ✅ Evolution has it but DB doesn't — import it
         console.log("[Sync] Orphan in Evolution — importing to DB");
-        await upsertInstanceToDb(user.id, evoInst);
+        await upsertInstanceToDb(userId, evoInst);
 
       } else if (dbInst && !evoInst) {
         // ⚠️ DB has stale record but Evolution doesn't have the instance
         // This happens after Evolution restarts, or a partial delete.
         // Auto-repair: delete the stale DB row so the user can create fresh.
         console.warn("[Sync] Stale DB record detected — Evolution has no such instance. Cleaning up.");
-        await supabase.from("whatsapp_instances").delete().eq("id", dbInst.id);
+        await db.from("whatsapp_instances").delete().eq("id", dbInst.id);
         setInstance(null);
         instanceRef.current = null;
 
@@ -293,7 +296,7 @@ export default function InstancesPage() {
     } finally {
       setLoading(false);
     }
-  }, [supabase, upsertInstanceToDb]);
+  }, [upsertInstanceToDb]);
 
   useEffect(() => { fetchAndSync(); }, [fetchAndSync]);
 
@@ -303,9 +306,9 @@ export default function InstancesPage() {
     setCreating(true);
     setCreatingStep("Sending request to Evolution API…");
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const instanceName = `user_${user.id.replace(/-/g, "").substring(0, 10)}`;
+      const userId = getClerkUserId();
+      if (!userId) return;
+      const instanceName = `user_${userId.replace(/-/g, "").substring(0, 10)}`;
 
       // Step 1: Create in Evolution API
       let evoInst: any = null;
@@ -334,10 +337,11 @@ export default function InstancesPage() {
 
       // Step 3: Save to DB — this also calls setInstance() via upsertInstanceToDb
       setCreatingStep("Saving connection details…");
-      const { data: savedInst, error: dbError } = await supabase
+      const db = await getClerkSupabaseClient();
+      const { data: savedInst, error: dbError } = await db
         .from("whatsapp_instances")
         .upsert({
-          user_id: user.id,
+          user_id: userId,
           instance_name: evoInst.name,
           evolution_instance_id: evoInst.id,
           api_token: evoInst.token,
@@ -396,7 +400,8 @@ export default function InstancesPage() {
       await evolution.instances.logout(instance.instance_name);
       setAction("logout", "success");
       setInstance(prev => prev ? { ...prev, status: "disconnected", phone_number: null, owner_jid: null, profile_name: null } : null);
-      await supabase.from("whatsapp_instances").update({ status: "disconnected", phone_number: null, owner_jid: null, profile_name: null }).eq("instance_name", instance.instance_name);
+      const db = await getClerkSupabaseClient();
+      await db.from("whatsapp_instances").update({ status: "disconnected", phone_number: null, owner_jid: null, profile_name: null }).eq("instance_name", instance.instance_name);
       setTimeout(() => {
         setAction("logout", "idle");
         startQrRefresh(instance.instance_name);
@@ -432,7 +437,8 @@ export default function InstancesPage() {
       console.log(`[Delete] Evolution delete succeeded`);
 
       // Delete from our DB
-      const { error: dbError } = await supabase
+      const db = await getClerkSupabaseClient();
+      const { error: dbError } = await db
         .from("whatsapp_instances")
         .delete()
         .eq("instance_name", snapshot.instance_name);

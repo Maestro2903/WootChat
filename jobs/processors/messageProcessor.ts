@@ -36,16 +36,16 @@ function getSupabaseAdmin() {
 
 const EVO_API_URL = process.env.EVOLUTION_API_URL || 'http://localhost:8080';
 const EVO_API_KEY = process.env.EVOLUTION_API_KEY || '';
-const EVO_INSTANCE = process.env.EVOLUTION_INSTANCE_NAME || 'default';
 
 async function sendTextViaEvolution(
+  instanceName: string,
   phone: string,
   text: string
 ): Promise<{ success: boolean; messageId?: string; error?: string; raw?: unknown }> {
   const number = toEvolutionNumber(phone);
   try {
     const res = await fetch(
-      `${EVO_API_URL}/message/sendText/${encodeURIComponent(EVO_INSTANCE)}`,
+      `${EVO_API_URL}/message/sendText/${encodeURIComponent(instanceName)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: EVO_API_KEY },
@@ -65,6 +65,7 @@ async function sendTextViaEvolution(
 }
 
 async function sendMediaViaEvolution(
+  instanceName: string,
   phone: string,
   mediaUrl: string,
   mediaType: 'image' | 'video' | 'document',
@@ -73,7 +74,7 @@ async function sendMediaViaEvolution(
   const number = toEvolutionNumber(phone);
   try {
     const res = await fetch(
-      `${EVO_API_URL}/message/sendMedia/${encodeURIComponent(EVO_INSTANCE)}`,
+      `${EVO_API_URL}/message/sendMedia/${encodeURIComponent(instanceName)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: EVO_API_KEY },
@@ -172,6 +173,77 @@ const processJob = async (job: Job<SendMessageJobData>) => {
     return;
   }
 
+  // ── 1b. Fetch campaign owner's active WhatsApp instance ────────────────
+  const { data: instanceRecord, error: instanceError } = await supabase
+    .from('whatsapp_instances')
+    .select('instance_name, status')
+    .eq('user_id', ownerId)
+    .maybeSingle();
+
+  if (instanceError || !instanceRecord) {
+    const errorMsg = `No WhatsApp instance found for owner ${ownerId}. Campaign paused.`;
+    console.error(`[Processor] ${errorMsg}`);
+    
+    await supabase.from('message_logs').insert({
+      lead_id: leadId,
+      owner_id: ownerId,
+      campaign_step_id: stepId ?? null,
+      message: messageTemplate,
+      status: 'failed',
+      error_message: errorMsg,
+      metadata: { stepNumber, jobId: job.id },
+    });
+
+    await supabase
+      .from('leads')
+      .update({ 
+        status: 'failed', 
+        error_message: errorMsg,
+        stopped_reason: 'no_whatsapp_instance'
+      })
+      .eq('id', leadId);
+
+    await supabase
+      .from('campaigns')
+      .update({ status: 'paused' })
+      .eq('id', campaignId);
+
+    return;
+  }
+
+  if (instanceRecord.status !== 'connected') {
+    const errorMsg = `WhatsApp instance "${instanceRecord.instance_name}" is disconnected (${instanceRecord.status}). Campaign paused.`;
+    console.warn(`[Processor] ${errorMsg}`);
+
+    await supabase.from('message_logs').insert({
+      lead_id: leadId,
+      owner_id: ownerId,
+      campaign_step_id: stepId ?? null,
+      message: messageTemplate,
+      status: 'failed',
+      error_message: errorMsg,
+      metadata: { stepNumber, jobId: job.id },
+    });
+
+    await supabase
+      .from('leads')
+      .update({ 
+        status: 'failed', 
+        error_message: errorMsg,
+        stopped_reason: 'whatsapp_disconnected'
+      })
+      .eq('id', leadId);
+
+    await supabase
+      .from('campaigns')
+      .update({ status: 'paused' })
+      .eq('id', campaignId);
+
+    return;
+  }
+
+  const activeInstanceName = instanceRecord.instance_name;
+
   // ── 2. Fetch lead ───────────────────────────────────────────────────────
   const { data: lead } = await supabase
     .from('leads')
@@ -241,9 +313,9 @@ const processJob = async (job: Job<SendMessageJobData>) => {
   if (mediaUrl) {
     const mType: 'image' | 'video' | 'document' =
       mediaType === 'image' ? 'image' : mediaType === 'video' ? 'video' : 'document';
-    result = await sendMediaViaEvolution(phoneNumber, mediaUrl, mType, finalText);
+    result = await sendMediaViaEvolution(activeInstanceName, phoneNumber, mediaUrl, mType, finalText);
   } else {
-    result = await sendTextViaEvolution(phoneNumber, finalText);
+    result = await sendTextViaEvolution(activeInstanceName, phoneNumber, finalText);
   }
 
   const now = new Date().toISOString();
