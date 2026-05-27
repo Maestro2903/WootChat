@@ -933,7 +933,7 @@ POST /webhook/set/{instance}
     "enabled": true,
     "url": "https://webhook.site/your-id",
     "headers": {
-      "autorization": "Bearer TOKEN",
+      "authorization": "Bearer TOKEN",
       "Content-Type": "application/json"
     },
     "byEvents": false,
@@ -963,11 +963,7 @@ POST /webhook/set/{instance}
 }
 
 # Find Webhook
-GET /webhook/find/{instance}
-```
-
-**Key options:**
-- `byEvents` - If `true`, sends to separate URLs per event type
+GET /webhook/find/{instance}- `byEvents` - If `true`, sends to separate URLs per event type
 - `base64` - If `true`, media comes as base64 in payload
 
 #### WebSocket

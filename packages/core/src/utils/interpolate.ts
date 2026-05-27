@@ -59,20 +59,65 @@ export function interpolateTemplate(
 ): string {
   const variant = pickVariant(template);
 
-  const enriched: Record<string, string> = {
-    businessName: variables.businessName ?? '',
-    phoneNumber: variables.phoneNumber ?? '',
-    firstName: deriveFirstName(variables),
-    // Spread any extra CSV columns
-    ...Object.fromEntries(
-      Object.entries(variables)
-        .filter(([k, v]) => v !== undefined && !['businessName', 'phoneNumber', 'firstName'].includes(k))
-        .map(([k, v]) => [k, v as string])
-    ),
+  const normalizeKey = (k: string) => k.replace(/[\s_\-]/g, '').toLowerCase();
+
+  const normalizedVars: Record<string, string> = {};
+
+  // Spread all input variables first
+  Object.entries(variables).forEach(([k, v]) => {
+    if (v !== undefined) {
+      normalizedVars[normalizeKey(k)] = String(v);
+    }
+  });
+
+  // Calculate standard derived variables
+  const bName = variables.businessName ?? '';
+  const pNum = variables.phoneNumber ?? '';
+  const fName = deriveFirstName(variables);
+
+  // Set standard keys & aliases to ensure they exist in their normalized form
+  const bNameNormalized = normalizeKey('businessName');
+  const pNumNormalized = normalizeKey('phoneNumber');
+  const fNameNormalized = normalizeKey('firstName');
+
+  if (!normalizedVars[bNameNormalized] && bName) normalizedVars[bNameNormalized] = bName;
+  if (!normalizedVars[pNumNormalized] && pNum) normalizedVars[pNumNormalized] = pNum;
+  if (!normalizedVars[fNameNormalized] && fName) normalizedVars[fNameNormalized] = fName;
+
+  // Add specific mappings for common standard aliases
+  const aliases: Record<string, string> = {
+    business_name: bName,
+    businessname: bName,
+    company: bName,
+    company_name: bName,
+    companyname: bName,
+    phone_number: pNum,
+    phonenumber: pNum,
+    first_name: fName,
+    firstname: fName,
   };
 
-  return variant.replace(/\{\{(\w+)\}\}/g, (match, key: string) => {
-    const value = enriched[key];
-    return value !== undefined ? value : match; // leave unknown placeholders as-is
+  Object.entries(aliases).forEach(([k, v]) => {
+    const nk = normalizeKey(k);
+    if (!normalizedVars[nk] && v) {
+      normalizedVars[nk] = v;
+    }
+  });
+
+  // Replace placeholders: support {{var}} and {{var | fallback}}
+  return variant.replace(/\{\{([^}]+)\}\}/g, (match, expression: string) => {
+    const parts = expression.split('|').map((p) => p.trim());
+    const rawKey = parts[0];
+    const fallback = parts[1] ?? '';
+
+    const normalizedKey = normalizeKey(rawKey);
+    const value = normalizedVars[normalizedKey];
+
+    if (value !== undefined && value !== '') {
+      return value;
+    }
+
+    // If variable is missing or empty, return fallback, otherwise return empty string (never raw braces)
+    return fallback;
   });
 }

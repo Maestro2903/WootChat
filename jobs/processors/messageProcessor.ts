@@ -17,6 +17,7 @@
 import { Worker, Job, Queue } from 'bullmq';
 import { createClient } from '@supabase/supabase-js';
 import { QUEUE_NAME, connection, messageQueue } from '@outreach/core/src/config/queue';
+import { env } from '@outreach/core/src/config/env';
 import { interpolateTemplate } from '@outreach/core/src/utils/interpolate';
 import { isValidPhone, toEvolutionNumber } from '@outreach/core/src/utils/phoneValidator';
 import type { SendMessageJobData } from '@outreach/shared';
@@ -244,15 +245,44 @@ const processJob = async (job: Job<SendMessageJobData>) => {
 
   const activeInstanceName = instanceRecord.instance_name;
 
+  // ── 1c. Per-instance Rate Limiter ──────────────────────────────────────
+  // Enforce a minimum delay of 5 seconds between sends for the same WhatsApp instance
+  // to avoid WhatsApp rate-limiting/spam flags and ensure multi-tenant safety.
+  try {
+    const redisClient = await messageQueue.client;
+    const lastSentKey = `rate-limit:instance:${activeInstanceName}:last-sent`;
+    const minIntervalMs = 5000; // 5 seconds
+    
+    const lastSentStr = await redisClient.get(lastSentKey);
+    if (lastSentStr) {
+      const lastSent = parseInt(lastSentStr, 10);
+      const elapsed = Date.now() - lastSent;
+      if (elapsed < minIntervalMs) {
+        const sleepMs = minIntervalMs - elapsed;
+        console.log(`[Rate Limiter] Instance "${activeInstanceName}" is rate-limited. Sleeping ${sleepMs}ms to maintain safety.`);
+        await new Promise((resolve) => setTimeout(resolve, sleepMs));
+      }
+    }
+    await redisClient.set(lastSentKey, Date.now().toString());
+  } catch (rateErr: any) {
+    console.error(`[Rate Limiter] Failed to enforce instance rate limit:`, rateErr.message);
+  }
+
   // ── 2. Fetch lead ───────────────────────────────────────────────────────
   const { data: lead } = await supabase
     .from('leads')
-    .select('id, status, current_step_number, business_name, phone_number')
+    .select('id, status, current_step_number, business_name, phone_number, variables')
     .eq('id', leadId)
     .single();
 
   if (!lead) {
     console.warn(`[Processor] Lead ${leadId} not found — discarding`);
+    return;
+  }
+
+  // Skip if lead is pending (reset state)
+  if (lead.status === 'pending') {
+    console.log(`[Processor] Lead ${leadId} is pending (likely reset) — skipping residual job`);
     return;
   }
 
@@ -265,6 +295,44 @@ const processJob = async (job: Job<SendMessageJobData>) => {
   if (lead.status === 'failed' || lead.status === 'completed') {
     console.log(`[Processor] Lead ${leadId} already in status=${lead.status} — skipping`);
     return;
+  }
+
+  // ── 2a. Progress Guard ──────────────────────────────────────────────────
+  // If the lead has already progressed past this job's step, discard it.
+  if (lead.current_step_number > stepNumber) {
+    console.warn(`[Processor] Progress Guard: Lead ${leadId} is already at step ${lead.current_step_number}, skipping delayed job for step ${stepNumber}`);
+    return;
+  }
+
+  // ── 2b. Idempotency Check ───────────────────────────────────────────────
+  // Verify if this message step has already been successfully sent to this lead
+  if (stepId) {
+    const { data: existingLog } = await supabase
+      .from('message_logs')
+      .select('id')
+      .eq('lead_id', leadId)
+      .eq('campaign_step_id', stepId)
+      .eq('status', 'sent')
+      .maybeSingle();
+
+    if (existingLog) {
+      console.warn(`[Processor] Idempotency Block: Message step ${stepNumber} already successfully sent to lead ${leadId} — discarding job ${job.id}`);
+      return;
+    }
+  } else {
+    // Legacy step 0 campaigns (where stepId is null)
+    const { data: existingLog } = await supabase
+      .from('message_logs')
+      .select('id')
+      .eq('lead_id', leadId)
+      .eq('status', 'sent')
+      .eq('metadata->>stepNumber', String(stepNumber))
+      .maybeSingle();
+
+    if (existingLog) {
+      console.warn(`[Processor] Idempotency Block: Message step ${stepNumber} (legacy) already successfully sent to lead ${leadId} — discarding job ${job.id}`);
+      return;
+    }
   }
 
   // ── 3. Phone validation ─────────────────────────────────────────────────
@@ -305,6 +373,7 @@ const processJob = async (job: Job<SendMessageJobData>) => {
   const finalText = interpolateTemplate(messageTemplate, {
     businessName: lead.business_name || businessName,
     phoneNumber: lead.phone_number || phoneNumber,
+    ...(typeof lead.variables === 'object' && lead.variables ? lead.variables : {}),
   });
 
   // ── 6. Send via Evolution API ───────────────────────────────────────────
@@ -449,13 +518,15 @@ const processJob = async (job: Job<SendMessageJobData>) => {
 
 const worker = new Worker<SendMessageJobData>(QUEUE_NAME, processJob, {
   connection,
-  concurrency: (() => {
-    const parsed = parseInt(process.env.BULLMQ_CONCURRENCY || '2', 10);
-    return isNaN(parsed) || parsed <= 0 ? 2 : parsed;
-  })(),
+  concurrency: env.BULLMQ_CONCURRENCY > 0 ? env.BULLMQ_CONCURRENCY : 5,
   limiter: {
     max: 5,        // max 5 active jobs per second to avoid Evolution rate limits
     duration: 1000,
+  },
+  settings: {
+    backoffStrategy: (attemptsMade: number) => {
+      return Math.min(1000 * Math.pow(2, attemptsMade), 60000);
+    },
   },
 });
 
@@ -494,11 +565,21 @@ console.log(`[Worker] BullMQ Message Processor started on queue: ${QUEUE_NAME}`)
 
 const shutdown = async (signal: string) => {
   console.log(`[Worker] Received ${signal} — closing worker gracefully...`);
-  await worker.close();
-  await messageQueue.close();
-  console.log('[Worker] Worker closed, exiting.');
-  process.exit(0);
+  try {
+    const closeTimeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Worker close timeout')), 10000)
+    );
+    await Promise.race([
+      Promise.all([worker.close(), messageQueue.close()]),
+      closeTimeout,
+    ]);
+    console.log('[Worker] Worker closed, exiting.');
+    process.exit(0);
+  } catch (error) {
+    console.error('[Worker] Error during shutdown:', error);
+    process.exit(1);
+  }
 };
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));

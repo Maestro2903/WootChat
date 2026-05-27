@@ -52,11 +52,6 @@ const navItems = [
     icon: Clock,
   },
   {
-    label: "Automations",
-    href: "/automations",
-    icon: Network,
-  },
-  {
     label: "Instances",
     href: "/instances",
     icon: Server,

@@ -65,6 +65,14 @@ export async function GET(
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const { instance: instanceName } = await params;
+
+  // ── TENANT ISOLATION SANITY CHECK ───────────────────────────────────────
+  const expectedInstanceName = `user_${user.id.replace(/-/g, "").substring(0, 10)}`;
+  if (instanceName !== expectedInstanceName) {
+    console.error(`[Evolution Stream] Cross-Tenant Violation: User ${user.id} tried to stream instance ${instanceName} instead of expected ${expectedInstanceName}`);
+    return new Response("Forbidden", { status: 403 });
+  }
+
   const apiUrl = process.env.EVOLUTION_API_URL;
   const apiKey = process.env.EVOLUTION_API_KEY;
 

@@ -67,6 +67,7 @@ export async function POST(request: Request, { params }: Params) {
         business_name: lead.businessName || null,
         phone_number: lead.phoneNumber,
         status: "pending",
+        variables: lead.variables,
       }))
     );
 
@@ -88,7 +89,7 @@ export async function POST(request: Request, { params }: Params) {
 // ── Lightweight CSV parser ────────────────────────────────────────────────────
 
 function parseCSV(text: string): {
-  valid: { businessName: string; phoneNumber: string }[];
+  valid: { businessName: string; phoneNumber: string; variables: Record<string, string> }[];
   invalid: { row: number; reason: string }[];
 } {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
@@ -102,7 +103,7 @@ function parseCSV(text: string): {
     return { valid: [], invalid: [{ row: 0, reason: "Missing required column: phone_number" }] };
   }
 
-  const valid: { businessName: string; phoneNumber: string }[] = [];
+  const valid: { businessName: string; phoneNumber: string; variables: Record<string, string> }[] = [];
   const invalid: { row: number; reason: string }[] = [];
   const seenPhones = new Set<string>();
 
@@ -125,8 +126,16 @@ function parseCSV(text: string): {
       continue; // skip intra-CSV duplicates silently
     }
 
+    // Capture extra columns
+    const variables: Record<string, string> = {};
+    for (let j = 0; j < cols.length; j++) {
+      if (j !== businessNameIdx && j !== phoneIdx && headers[j]) {
+        variables[headers[j]] = (cols[j] ?? "").trim();
+      }
+    }
+
     seenPhones.add(phoneNumber);
-    valid.push({ businessName, phoneNumber });
+    valid.push({ businessName, phoneNumber, variables });
   }
 
   return { valid, invalid };

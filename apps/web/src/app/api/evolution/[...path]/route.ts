@@ -24,8 +24,31 @@ async function handleProxy(request: Request, { params }: { params: Promise<{ pat
   const resolvedParams = await params;
   const pathArray = resolvedParams.path;
   const pathSegment = pathArray.join('/');
+
+  // ── TENANT ISOLATION SANITY CHECK ───────────────────────────────────────
+  // Expected instance name derived from user's Clerk ID
+  const expectedInstanceName = `user_${user.id.replace(/-/g, "").substring(0, 10)}`;
+
+  // If path is instance-specific (has 3 or more segments), pathArray[2] is the instance name.
+  // E.g., instance/connect/{instanceName}, chat/archiveChat/{instanceName}, message/sendText/{instanceName}
+  if (pathArray.length >= 3) {
+    const requestedInstance = pathArray[2];
+    if (requestedInstance !== expectedInstanceName) {
+      console.error(`[Evolution Proxy] Cross-Tenant Violation: User ${user.id} tried to access instance ${requestedInstance} instead of expected ${expectedInstanceName}`);
+      return Response.json({ error: "Access Denied: Tenant Isolation Violation" }, { status: 403 });
+    }
+  }
   
   const isGlobalRoute = pathArray[0] === 'instance' && ['create', 'fetchInstances', 'delete'].includes(pathArray[1]);
+
+  // For global delete of a specific instance: /instance/delete/{instanceName}
+  // Ensure they are only deleting their own expected instance name!
+  if (pathArray[0] === 'instance' && pathArray[1] === 'delete' && pathArray[2]) {
+    if (pathArray[2] !== expectedInstanceName) {
+      console.error(`[Evolution Proxy] Cross-Tenant Violation: User ${user.id} tried to delete instance ${pathArray[2]} instead of ${expectedInstanceName}`);
+      return Response.json({ error: "Access Denied: Tenant Isolation Violation" }, { status: 403 });
+    }
+  }
 
   if (isGlobalRoute && !process.env.EVOLUTION_GLOBAL_KEY) {
     console.error("[Evolution Proxy] Server Configuration Error: EVOLUTION_GLOBAL_KEY missing for admin route");
@@ -66,10 +89,30 @@ async function handleProxy(request: Request, { params }: { params: Promise<{ pat
     
     const respContentType = response.headers.get('content-type');
     if (respContentType && respContentType.includes('application/json')) {
-      const data = await response.json();
+      let data = await response.json();
       if (!response.ok) {
         console.error(`[Evolution Proxy] Failed API request to ${targetUrl} (Status: ${response.status}):`, data);
+        return Response.json(data, { status: response.status });
       }
+
+      // Intercept and filter fetchInstances so tenants only ever see their own connection!
+      if (pathArray[0] === 'instance' && pathArray[1] === 'fetchInstances') {
+        if (Array.isArray(data)) {
+          data = data.filter((inst: any) => inst.name === expectedInstanceName);
+          // Sanitize response: strip out redundant or sensitive metadata of other instances
+          data = data.map((inst: any) => ({
+            id: inst.id,
+            name: inst.name,
+            connectionStatus: inst.connectionStatus,
+            ownerJid: inst.ownerJid,
+            profileName: inst.profileName,
+            profilePicUrl: inst.profilePicUrl,
+            number: inst.number,
+            token: inst.token, // required by UI page logic to save API details
+          }));
+        }
+      }
+
       return Response.json(data, { status: response.status });
     }
     
@@ -97,3 +140,4 @@ export const POST = handleProxy;
 export const PUT = handleProxy;
 export const DELETE = handleProxy;
 export const PATCH = handleProxy;
+

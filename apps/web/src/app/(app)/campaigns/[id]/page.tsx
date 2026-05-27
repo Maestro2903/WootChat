@@ -1063,25 +1063,55 @@ export default function CampaignDetail() {
           </div>
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════ */}
         {/* RIGHT CANVAS — Conversational sequence preview */}
         <div className={`shrink-0 bg-white dark:bg-[#18181b] rounded-xl border border-gray-200 dark:border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all duration-500 ease-in-out flex flex-col relative overflow-hidden ${showComposeCanvas ? 'w-[400px] opacity-100 ml-2' : 'w-0 opacity-0 overflow-hidden border-0 ml-0'}`}>
-          <div className="flex-none p-5 border-b border-gray-100 dark:border-white/10">
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">Sequence Preview</h2>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Realtime visual rendering of outbound messaging steps.</p>
+          <div className="flex-none p-4 border-b border-gray-100 dark:border-white/10">
+            <h2 className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider">Sequence Preview</h2>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">Realtime visual rendering of outbound messaging steps.</p>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50/50 dark:bg-black/5">
+          {/* WhatsApp Recipient Header Mockup */}
+          <div className="flex-none bg-[#075e54] dark:bg-[#128c7e] text-white px-4 py-2.5 flex items-center gap-3 shadow-md">
+            <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center font-bold text-xs text-teal-100">
+              {previewLead?.businessName ? previewLead.businessName.charAt(0).toUpperCase() : "L"}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-xs truncate">
+                {previewLead?.businessName || "Sample Lead"}
+              </div>
+              <div className="text-[10px] text-teal-100/90 dark:text-teal-200/90 font-light truncate">
+                {previewLead?.phoneNumber || "+1 (555) 000-0000"}
+              </div>
+            </div>
+          </div>
+
+          {/* WhatsApp Classic Chat Screen BG */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#efeae2] dark:bg-[#0b141a]">
             {steps.map((s, i) => {
               const previewText = renderPreview(s.messageTemplate, previewLead);
               const isActive = activePreviewStep === i;
               
               const formatPreviewMessage = (text: string) => {
                 if (!text) return "";
+                const escapeHtml = (str: string) => {
+                  return str
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+                };
+
                 return text.split('\n').map((line, idx) => {
-                  let formatted = line.replace(/\*(.*?)\*/g, "<strong>$1</strong>");
-                  formatted = formatted.replace(/_(.*?)_/g, "<em>$1</em>");
-                  return <span key={idx} className="block min-h-[1em]" dangerouslySetInnerHTML={{ __html: formatted }} />;
+                  let escaped = escapeHtml(line);
+                  escaped = escaped.replace(/\*(.*?)\*/g, "<strong>$1</strong>");
+                  escaped = escaped.replace(/_(.*?)_/g, "<em>$1</em>");
+                  escaped = escaped.replace(/~(.*?)~/g, "<del>$1</del>");
+                  escaped = escaped.replace(
+                    /(https?:\/\/[^\s]+)/gi, 
+                    `<a href="$1" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 underline break-all hover:opacity-85">$1</a>`
+                  );
+                  return <span key={idx} className="block min-h-[1em]" dangerouslySetInnerHTML={{ __html: escaped }} />;
                 });
               };
 
@@ -1089,54 +1119,63 @@ export default function CampaignDetail() {
                 <div
                   key={i}
                   onClick={() => setActivePreviewStep(i)}
-                  className={`flex flex-col gap-2.5 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+                  className={`flex flex-col gap-1.5 p-2 rounded-xl cursor-pointer transition-all duration-200 border-2 ${
                     isActive
-                      ? 'bg-white dark:bg-[#27272a] border-blue-500/60 dark:border-blue-400/50 shadow-[0_4px_12px_rgba(0,0,0,0.03)] ring-1 ring-blue-500/20'
-                      : 'bg-white/80 dark:bg-[#1f1f22]/70 border-gray-200/80 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/10'
+                      ? 'border-[#25d366]/80 dark:border-[#25d366]/60 bg-black/5 dark:bg-white/5'
+                      : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
-                  {/* Step Info Badge */}
-                  <div className="flex items-center justify-between pb-1.5 border-b border-gray-100/50 dark:border-white/5">
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  {/* Step Info Badge above bubble */}
+                  <div className="flex items-center justify-between px-1">
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                       i === 0
                         ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
                         : 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
                     }`}>
-                      {i === 0 ? "Step 0 · Initial message" : `Step ${i} · Follow-up`}
+                      {i === 0 ? "Step 0 · Initial" : `Step ${i} · Follow-up`}
                     </span>
                     {i > 0 && (
-                      <span className="text-[10px] text-gray-500 font-medium">
+                      <span className="text-[9px] text-gray-500 font-medium">
                         Wait {s.delayHours}h
                       </span>
                     )}
                   </div>
 
-                  {/* Optional Media Card */}
-                  {i === 0 && (localAttachment || s.mediaUrl) && (
-                    <div className="rounded-lg overflow-hidden border border-gray-100 dark:border-white/5 bg-gray-50 dark:bg-black/20 p-2.5 flex items-center gap-3">
-                      {localAttachment?.type === 'pdf' ? (
-                        <FileText size={20} className="text-red-500" />
-                      ) : (
-                        <ImageIcon size={20} className="text-blue-500" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-medium truncate text-gray-900 dark:text-white">
-                          {localAttachment?.name || "Media Attachment"}
-                        </p>
-                        <p className="text-[9px] text-gray-400 capitalize">
-                          {localAttachment?.type || s.mediaType || "file"}
-                        </p>
+                  {/* Outbound WhatsApp Message Bubble */}
+                  <div className="self-end max-w-[85%] bg-[#d9fdd3] dark:bg-[#005c4b] text-[#111] dark:text-[#e9edef] rounded-lg p-2.5 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)] relative flex flex-col gap-1">
+                    {/* Media container inside the bubble */}
+                    {i === 0 && (localAttachment || s.mediaUrl) && (
+                      <div className="rounded bg-black/5 dark:bg-black/20 p-2 flex items-center gap-2 mb-1 border border-black/5 dark:border-white/5">
+                        {localAttachment?.type === 'pdf' ? (
+                          <FileText size={18} className="text-red-500" />
+                        ) : (
+                          <ImageIcon size={18} className="text-blue-500" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-medium truncate text-gray-800 dark:text-gray-200">
+                            {localAttachment?.name || "Media Attachment"}
+                          </p>
+                          <p className="text-[8px] text-gray-500 dark:text-gray-400 capitalize">
+                            {localAttachment?.type || s.mediaType || "file"}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  )}
-
-                  {/* Message Bubble Rendering */}
-                  <div className="bg-[#E7FFDB] dark:bg-[#1b4332] text-[#111111] dark:text-emerald-50/90 p-3 rounded-lg text-[13px] leading-relaxed whitespace-pre-wrap font-sans shadow-sm border border-[#d3ecd2]/40 dark:border-[#2d6a4f]/20">
-                    {previewText ? (
-                      formatPreviewMessage(previewText)
-                    ) : (
-                      <span className="text-black/40 dark:text-white/30 italic">Type a message template to view preview...</span>
                     )}
+
+                    {/* Text content */}
+                    <div className="text-[12.5px] leading-relaxed whitespace-pre-wrap font-sans">
+                      {previewText ? (
+                        formatPreviewMessage(previewText)
+                      ) : (
+                        <span className="text-black/40 dark:text-white/30 italic">Type a message template to view preview...</span>
+                      )}
+                    </div>
+
+                    {/* WhatsApp Status Tick / Timestamp */}
+                    <div className="self-end flex items-center gap-1 mt-0.5 text-[8.5px] text-gray-500/80 dark:text-gray-300/60 select-none">
+                      <span>10:00 AM</span>
+                      <span className="text-sky-500 font-bold">✓✓</span>
+                    </div>
                   </div>
                 </div>
               );

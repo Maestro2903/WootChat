@@ -14,4 +14,5 @@ export const env = {
   evolutionApiUrl: process.env.EVOLUTION_API_URL || 'http://localhost:8080',
   evolutionApiKey: requireEnv('EVOLUTION_API_KEY'),
   evolutionInstanceName: process.env.EVOLUTION_INSTANCE_NAME || 'default',
+  BULLMQ_CONCURRENCY: parseInt(process.env.BULLMQ_CONCURRENCY || '5', 10),
 };

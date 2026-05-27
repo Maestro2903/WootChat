@@ -218,21 +218,18 @@ export async function deleteLead(leadId: string) {
 // ──────────────────────────────────────────
 
 export async function getQueueStats() {
-  // TODO: Phase 4 - Implement Supabase jobs table / pgmq stats
-  return { 
-    success: true, 
-    data: { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0, paused: 0 } 
-  };
+  return fetchAPI<{ success: boolean; data: QueueStats }>('/api/queue/stats');
 }
 
 export async function getFailedJobs() {
-  // TODO: Phase 4 - Implement Supabase jobs table / pgmq failed jobs
-  return { success: true, data: [] };
+  return fetchAPI<{ success: boolean; data: FailedJob[] }>('/api/queue/failed');
 }
 
 export async function retryJob(jobId: string) {
-  // TODO: Phase 4 - Implement Supabase jobs table / pgmq retry logic
-  return { success: true };
+  return fetchAPI<{ success: boolean; data: any }>('/api/queue/retry', {
+    method: 'POST',
+    body: JSON.stringify({ jobId }),
+  });
 }
 
 // ──────────────────────────────────────────
