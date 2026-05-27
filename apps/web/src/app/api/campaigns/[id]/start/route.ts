@@ -73,6 +73,22 @@ export async function POST(_req: Request, { params }: Params) {
     return Response.json({ error: "Campaign is already running" }, { status: 400 });
   }
 
+  // ── Fetch User Settings ───────────────────────────────────────────────────
+  const { data: settings } = await supabase
+    .from("user_settings")
+    .select("*")
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  const userSettings = settings || {
+    max_daily_sends: 500,
+    min_send_delay: 30,
+    max_send_delay: 60,
+    macro_cooldown_enabled: true,
+    macro_cooldown_messages: 20,
+    macro_cooldown_delay_min: 10,
+  };
+
   // ── Verify user has a connected WhatsApp instance ─────────────────────────
   const { data: instance, error: instanceError } = await supabase
     .from("whatsapp_instances")
@@ -129,7 +145,9 @@ export async function POST(_req: Request, { params }: Params) {
   const messageQueue = getMessageQueue();
   let cumulativeDelay = 0;
   let enqueuedCount = 0;
-  const { min_delay, max_delay, daily_limit } = campaign;
+  const min_delay = userSettings.min_send_delay;
+  const max_delay = userSettings.max_send_delay;
+  const daily_limit = userSettings.max_daily_sends;
 
   try {
     for (let i = 0; i < leads.length; i++) {
@@ -139,10 +157,9 @@ export async function POST(_req: Request, { params }: Params) {
       const messageDelay = randomBetween(min_delay, max_delay) * 1000;
       cumulativeDelay += messageDelay;
 
-      // Cooldown every batch of 15-20 messages
-      const cooldownInterval = randomBetween(15, 20);
-      if (i > 0 && i % cooldownInterval === 0) {
-        const cooldownMs = randomBetween(10, 20) * 60 * 1000;
+      // Cooldown every batch of messages
+      if (userSettings.macro_cooldown_enabled && i > 0 && i % userSettings.macro_cooldown_messages === 0) {
+        const cooldownMs = userSettings.macro_cooldown_delay_min * 60 * 1000;
         cumulativeDelay += cooldownMs;
       }
 

@@ -159,7 +159,6 @@ function randomBetween(min: number, max: number): number {
  * across tenants while WhatsApp rate limits remain respected.
  */
 
-const MAX_CONCURRENT_PER_TENANT = 2;
 const TENANT_SLOT_EXPIRE_S = 600; // 10-minute safety expiry on the counter key
 const FAIRNESS_BACKOFF_MS = 3000; // delay when tenant slot is saturated
 
@@ -183,7 +182,7 @@ class TenantRateLimiter {
    * Attempt to acquire a processing slot for the given tenant.
    * Returns true if acquired (caller should proceed), false if saturated (caller should re-delay).
    */
-  async acquireSlot(ownerId: string): Promise<boolean> {
+  async acquireSlot(ownerId: string, limit: number): Promise<boolean> {
     const client = await this.getClient();
     if (!client) {
       // Redis unavailable — fail open to avoid blocking all processing
@@ -199,7 +198,7 @@ class TenantRateLimiter {
       // Refresh expiry on every access so it doesn't vanish mid-job
       await client.expire(key, TENANT_SLOT_EXPIRE_S);
 
-      if (count > MAX_CONCURRENT_PER_TENANT) {
+      if (count > limit) {
         // Over limit — release the slot we just claimed
         await client.decr(key);
         return false;
@@ -282,11 +281,46 @@ const processJob = async (job: Job<SendMessageJobData>) => {
 
   const supabase = getSupabaseAdmin();
 
+  // ── Fetch dynamic user settings ───────────────────────────────────────────
+  const { data: settings } = await supabase.from('user_settings').select('*').eq('owner_id', ownerId).maybeSingle();
+  const userSettings = settings || {
+    max_daily_sends: 500, queue_speed: 1, working_hours_enabled: false, 
+    working_hours_start: '09:00', working_hours_end: '17:00', 
+    working_days: ["1","2","3","4","5"], timezone: 'UTC'
+  };
+
   console.log(`[Processor] Job ${job.id} — campaign=${campaignId} lead=${leadId} step=${stepNumber}`);
+
+  // ── Working Hours Check ───────────────────────────────────────────────────
+  if (userSettings.working_hours_enabled) {
+    const tz = userSettings.timezone || 'UTC';
+    const nowLocal = new Date(new Date().toLocaleString("en-US", {timeZone: tz}));
+    const day = nowLocal.getDay().toString(); // 0 is Sunday
+    
+    let isWorkingHour = false;
+    if (userSettings.working_days.includes(day)) {
+      const [startH, startM] = userSettings.working_hours_start.split(':').map(Number);
+      const [endH, endM] = userSettings.working_hours_end.split(':').map(Number);
+      
+      const currentMinutes = nowLocal.getHours() * 60 + nowLocal.getMinutes();
+      const startMinutes = startH * 60 + startM;
+      const endMinutes = endH * 60 + endM;
+      
+      if (currentMinutes >= startMinutes && currentMinutes <= endMinutes) {
+        isWorkingHour = true;
+      }
+    }
+    
+    if (!isWorkingHour) {
+      console.log(`[Processor] Outside working hours for ${ownerId} — delaying job ${job.id}`);
+      await job.moveToDelayed(Date.now() + 15 * 60 * 1000, job.token);
+      return;
+    }
+  }
 
   // ── PHASE 2: Acquire per-tenant fairness slot ────────────────────────────
   // If this tenant's slot is saturated, re-delay the job to yield to others.
-  const slotAcquired = await tenantRateLimiter.acquireSlot(ownerId);
+  const slotAcquired = await tenantRateLimiter.acquireSlot(ownerId, userSettings.queue_speed);
   if (!slotAcquired) {
     console.log(
       `[Processor] [FairQueue] Tenant ${ownerId} over concurrency limit — ` +
@@ -300,7 +334,7 @@ const processJob = async (job: Job<SendMessageJobData>) => {
     // Wrap all processing in try/finally so slot is ALWAYS released
     await processJobCore(job, supabase, {
       leadId, campaignId, ownerId, phoneNumber, businessName,
-      messageTemplate, mediaUrl, mediaType, dailyLimit, minDelay, maxDelay,
+      messageTemplate, mediaUrl, mediaType, dailyLimit: userSettings.max_daily_sends, minDelay, maxDelay,
       stepNumber, stepId,
     });
   } finally {
@@ -779,7 +813,7 @@ worker.on('error', (err: Error) => {
 });
 
 console.log(`[Worker] BullMQ Message Processor started on queue: ${QUEUE_NAME}`);
-console.log(`[Worker] Tenant fairness: max ${MAX_CONCURRENT_PER_TENANT} concurrent jobs per tenant`);
+console.log(`[Worker] Tenant fairness enabled via dynamic user_settings limits.`);
 
 // ── Graceful shutdown ────────────────────────────────────────────────────────
 
