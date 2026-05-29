@@ -117,7 +117,12 @@ export function interpolateTemplate(
       return value;
     }
 
-    // If variable is missing or empty, return fallback, otherwise return empty string (never raw braces)
-    return fallback;
+    // If an explicit fallback is provided, use it
+    if (parts.length > 1) {
+      return fallback;
+    }
+
+    // Otherwise, leave the original placeholder as-is to allow downstream processing or manual inspection
+    return match;
   });
 }

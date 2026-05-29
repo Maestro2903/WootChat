@@ -25,7 +25,8 @@ import {
   SlidersHorizontal,
   RefreshCw
 } from "lucide-react"
-import { getBrowserClient } from "@/utils/supabase/browser-singleton"
+import { getBrowserClient, getClerkSupabaseClient } from "@/utils/supabase/browser-singleton"
+import { useUser } from "@clerk/nextjs"
 import { toast } from "sonner"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
@@ -137,6 +138,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabId>('general')
   const [health, setHealth] = useState<any>(null)
   const [queueStats, setQueueStats] = useState<any>(null)
+  const { user: clerkUser, isLoaded: clerkLoaded } = useUser()
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [savingSettings, setSavingSettings] = useState(false)
@@ -168,39 +170,43 @@ export default function SettingsPage() {
   }, [settings, initialSettings]);
 
   useEffect(() => {
-    const supabase = getBrowserClient()
-    
-    // Auth & Basic data
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setUser({ 
-          id: data.user.id, 
-          email: data.user.email || "", 
-          role: data.user.role,
-          avatar_url: data.user.user_metadata?.avatar_url,
-          name: data.user.user_metadata?.name
-        })
-        
-        // Fetch Instance
-        supabase.from('whatsapp_instances')
-          .select('*')
-          .eq('user_id', data.user.id)
-          .maybeSingle()
-          .then(({data: inst}) => {
-             if (inst) setInstanceInfo(inst);
-          });
+    if (!clerkLoaded) return;
+
+    if (clerkUser) {
+      setUser({ 
+        id: clerkUser.id, 
+        email: clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "", 
+        role: "user",
+        avatar_url: clerkUser.imageUrl,
+        name: clerkUser.fullName || clerkUser.firstName || ""
+      })
+      
+      const loadUserDataAndSettings = async () => {
+        try {
+          const supabase = await getClerkSupabaseClient()
           
-        // Fetch Settings
-        fetch('/api/settings')
-          .then(res => res.json())
-          .then(resData => {
-            if (resData.success) {
-              setSettings(resData.data);
-              setInitialSettings(resData.data);
-            }
-          });
+          // Fetch Instance
+          const { data: inst } = await supabase.from('whatsapp_instances')
+            .select('*')
+            .eq('user_id', clerkUser.id)
+            .maybeSingle()
+          if (inst) setInstanceInfo(inst);
+            
+          // Fetch Settings
+          const res = await fetch('/api/settings')
+          const resData = await res.json()
+          if (resData.success) {
+            setSettings(resData.data);
+            setInitialSettings(resData.data);
+          }
+        } catch (err) {
+          console.error("[Settings] Error loading user settings:", err);
+        }
       }
-    })
+      loadUserDataAndSettings()
+    } else {
+      setUser(null)
+    }
 
     const fetchLiveTelemetry = async () => {
       try {
@@ -223,7 +229,7 @@ export default function SettingsPage() {
     fetchLiveTelemetry()
     const interval = setInterval(fetchLiveTelemetry, 10000) // Poll every 10s
     return () => clearInterval(interval)
-  }, [])
+  }, [clerkUser, clerkLoaded])
   
   const handleSettingsSave = async () => {
     setSavingSettings(true);

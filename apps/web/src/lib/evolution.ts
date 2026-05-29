@@ -27,22 +27,59 @@ export interface EvolutionMessage {
     fromMe: boolean;
     id: string;
     remoteJidAlt?: string;
+    participant?: string;
   };
   pushName?: string | null;
   message?: {
     conversation?: string;
     extendedTextMessage?: { text?: string };
-    imageMessage?: { caption?: string; url?: string };
-    videoMessage?: { caption?: string };
-    documentMessage?: { title?: string };
+    imageMessage?: { caption?: string; url?: string; mimetype?: string };
+    videoMessage?: { caption?: string; url?: string; mimetype?: string };
+    documentMessage?: { title?: string; fileName?: string; mimetype?: string };
     audioMessage?: Record<string, unknown>;
-    stickerMessage?: Record<string, unknown>;
-    reactionMessage?: { text?: string };
+    stickerMessage?: { url?: string; mimetype?: string };
+    reactionMessage?: { text?: string; key?: { id: string; fromMe: boolean; remoteJid: string } };
+    locationMessage?: {
+      degreesLatitude?: number;
+      degreesLongitude?: number;
+      name?: string;
+      address?: string;
+    };
+    contactMessage?: { displayName?: string; vcard?: string };
+    contactsArrayMessage?: { displayName?: string; contacts?: Array<{ vcard?: string }> };
+    pollCreationMessage?: {
+      name?: string;
+      options?: Array<{ optionName?: string }>;
+      selectableOptionsCount?: number;
+    };
+    buttonsMessage?: {
+      contentText?: string;
+      headerType?: number;
+      buttons?: Array<{
+        buttonId?: string;
+        buttonText?: { displayText?: string };
+        type?: number;
+      }>;
+    };
+    listMessage?: {
+      title?: string;
+      description?: string;
+      buttonText?: string;
+      listType?: number;
+      sections?: Array<{
+        title?: string;
+        rows?: Array<{ title?: string; description?: string; rowId?: string }>;
+      }>;
+    };
   };
   messageType?: string;
   messageTimestamp?: number | string;
   status?: string;
   source?: string;
+  /** Optimistic-UI: pending messages get a local temp ID */
+  _optimistic?: boolean;
+  /** Optimistic-UI: failure reason */
+  _error?: string;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

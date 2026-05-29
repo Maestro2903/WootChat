@@ -1,3 +1,4 @@
+
 /**
  * POST /api/webhooks/evolution
  *
@@ -9,6 +10,10 @@
  * We resolve the owning tenant via whatsapp_instances and scope ALL queries to
  * that tenant's owner_id — preventing cross-tenant data contamination when
  * multiple tenants target the same phone number in concurrent campaigns.
+ *
+ * Security: Set EVOLUTION_WEBHOOK_SECRET in your environment.
+ * The webhook handler uses a constant-time comparison to prevent timing attacks.
+ * Without a secret, the endpoint is open to spoofed events — set one in production.
  *
  * Configure this URL in Evolution API:
  *   POST /webhook/set/{instance}
@@ -33,15 +38,70 @@ function getSupabaseAdmin() {
   });
 }
 
+/**
+ * Constant-time string comparison via Web Crypto API.
+ * Prevents timing-oracle attacks where an attacker could guess the secret
+ * character-by-character by measuring response time differences.
+ */
+async function timingSafeEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const aBytes = enc.encode(a);
+  const bBytes = enc.encode(b);
+
+  // Must be same length to use subtle.timingSafeEqual — pad to equal length
+  // but still fail if lengths differ (prevents length-leaking short-circuit).
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  const aPadded = new Uint8Array(maxLen);
+  const bPadded = new Uint8Array(maxLen);
+  aPadded.set(aBytes);
+  bPadded.set(bBytes);
+
+  // Import both as raw HMAC keys then compare via crypto.subtle (constant time)
+  const [keyA, keyB] = await Promise.all([
+    crypto.subtle.importKey("raw", aPadded, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+    crypto.subtle.importKey("raw", bPadded, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+  ]);
+
+  const probe = enc.encode("__timing_probe__");
+  const [sigA, sigB] = await Promise.all([
+    crypto.subtle.sign("HMAC", keyA, probe),
+    crypto.subtle.sign("HMAC", keyB, probe),
+  ]);
+
+  // timingSafeEqual check on the HMAC outputs (same length — 32 bytes each)
+  const viewA = new Uint8Array(sigA);
+  const viewB = new Uint8Array(sigB);
+  let diff = 0;
+  for (let i = 0; i < viewA.length; i++) {
+    diff |= viewA[i] ^ viewB[i];
+  }
+  // Also factor in length mismatch
+  diff |= aBytes.length ^ bBytes.length;
+  return diff === 0;
+}
+
 export async function POST(request: Request) {
   try {
-    // Optional webhook secret verification
+    // ── Webhook secret verification ─────────────────────────────────────────
+    // EVOLUTION_WEBHOOK_SECRET must be set in production to prevent spoofed events.
+    // Without it, anyone can POST fake reply events and stop your campaigns.
     const webhookSecret = process.env.EVOLUTION_WEBHOOK_SECRET;
-    if (webhookSecret) {
-      const receivedSecret = request.headers.get("x-evolution-webhook-token") ||
-                             request.headers.get("authorization")?.replace("Bearer ", "");
-      if (receivedSecret !== webhookSecret) {
-        console.warn("[Webhook] Invalid webhook secret received");
+
+    if (!webhookSecret) {
+      // Warn loudly in server logs — do not silently allow open webhooks in prod.
+      console.warn(
+        "[Webhook] ⚠️  EVOLUTION_WEBHOOK_SECRET is not set. " +
+        "This endpoint is unauthenticated — set a secret in production."
+      );
+    } else {
+      const receivedSecret =
+        request.headers.get("x-evolution-webhook-token") ??
+        request.headers.get("authorization")?.replace("Bearer ", "") ??
+        "";
+
+      const valid = await timingSafeEqual(receivedSecret, webhookSecret);
+      if (!valid) {
+        console.warn("[Webhook] ❌ Invalid webhook secret — request rejected");
         return Response.json({ error: "Unauthorized" }, { status: 401 });
       }
     }
