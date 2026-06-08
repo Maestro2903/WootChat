@@ -125,7 +125,7 @@ async function getTodaySendCount(campaignId: string, supabase: ReturnType<typeof
 
   const { count } = await supabase
     .from('message_logs')
-    .select('id', { count: 'exact', head: true })
+    .select('id', { count: 'estimated', head: true })
     .in('lead_id', leadIds)
     .eq('status', 'sent')
     .gte('sent_at', startOfDay.toISOString());

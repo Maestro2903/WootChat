@@ -10,43 +10,43 @@
 @layer base {
   :root {
     /* Surfaces */
-    --background: #faf9f7;
-    --foreground: #191919;
+    --background: #F8F9FB;
+    --foreground: #2a2a2a;
     --card: #ffffff;
-    --card-foreground: #191919;
+    --card-foreground: #2a2a2a;
     --popover: #ffffff;
-    --popover-foreground: #191919;
-    --popover-border: #e5e3df;
+    --popover-foreground: #2a2a2a;
+    --popover-border: #e6e6e6;
     --hover-overlay: rgba(0, 0, 0, 0.04);
 
-    /* Brand accent — Hunter orange-red */
-    --primary: #f05a3b;
-    --primary-hover: #d94e33;
+    /* Brand accent — Hunter orange */
+    --primary: #ff5722;
+    --primary-hover: #e64a19;
     --primary-foreground: #ffffff;
     --primary-subtle: #fff3f0;
 
     /* Neutral UI */
-    --secondary: #f1f0ee;
-    --secondary-foreground: #191919;
-    --muted: #f1f0ee;
-    --muted-foreground: #6b6b6b;
-    --accent: #f7f7f5;
-    --accent-foreground: #191919;
+    --secondary: #f5f5f5;
+    --secondary-foreground: #2a2a2a;
+    --muted: #f5f5f5;
+    --muted-foreground: #737373;
+    --accent: #fbfbfb;
+    --accent-foreground: #2a2a2a;
 
     /* Semantic */
-    --destructive: #dc2626;
+    --destructive: #ef1d1d;
     --destructive-foreground: #ffffff;
-    --success: #16a34a;
+    --success: #37a516;
     --success-foreground: #ffffff;
-    --warning: #d97706;
+    --warning: #8b6914;
     --warning-foreground: #ffffff;
-    --info: #2563eb;
+    --info: #168eea;
     --info-foreground: #ffffff;
 
     /* Structure */
-    --border: #e5e3df;
-    --input: #e5e3df;
-    --ring: #f05a3b;
+    --border: #e6e6e6;
+    --input: #e6e6e6;
+    --ring: #ff5722;
     --radius-xs: 4px;
     --radius-sm: 6px;
     --radius-md: 8px;
@@ -57,12 +57,12 @@
     --radius: var(--radius-md);
 
     /* Sidebar */
-    --sidebar-bg: #ffffff;
-    --sidebar-border: #e5e3df;
-    --sidebar-active-bg: #fff3f0;
-    --sidebar-active-text: #f05a3b;
-    --sidebar-text: #6b6b6b;
-    --sidebar-text-hover: #191919;
+    --sidebar-bg: #FFFFFF;
+    --sidebar-border: #EAECEF;
+    --sidebar-active-bg: #FFF4F1;
+    --sidebar-active-text: #111827;
+    --sidebar-text: #6B7280;
+    --sidebar-text-hover: #374151;
 
     /* ── Chat Inbox Sidebar ── */
     --chat-sidebar-bg: #ffffff;
@@ -160,6 +160,11 @@
   to   { opacity: 1; transform: translateX(0); }
 }
 
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
 @keyframes pulseDot {
   0%, 100% { opacity: 0.5; }
   50%       { opacity: 1; }
@@ -254,6 +259,7 @@
 
 .animate-fade-in     { animation: fadeIn       0.22s ease-out forwards; }
 .animate-slide-in    { animation: slideIn      0.2s  ease-out forwards; }
+.animate-slide-in-right { animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-pulse-dot   { animation: pulseDot     2s    ease-in-out infinite; }
 .animate-spin        { animation: spin         0.75s linear    infinite; }
 .msg-enter           { animation: msgEnter     0.2s  cubic-bezier(0.2,0,0,1) forwards; }
@@ -368,4 +374,25 @@
   flex: 1;
   height: 1px;
   background: rgba(134,150,160,0.25);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Page Content Padding
+   Applied by non-full-bleed pages on their outer container.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.page-content-padded {
+  padding: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .page-content-padded {
+    padding: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-content-padded {
+    padding: 2.5rem;
+  }
 }

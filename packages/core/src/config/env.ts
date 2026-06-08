@@ -16,4 +16,5 @@ export const env = {
   evolutionApiKey: requireEnv('EVOLUTION_API_KEY'),
   evolutionInstanceName: process.env.EVOLUTION_INSTANCE_NAME || 'default',
   BULLMQ_CONCURRENCY: parseInt(process.env.BULLMQ_CONCURRENCY || '5', 10),
+  uploadDir: process.env.UPLOAD_DIR || './uploads',
 };

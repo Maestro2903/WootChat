@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   getChats,
   getChatMessages,
@@ -30,6 +31,7 @@ import { MessageComposer, ReactionPicker } from "@/components/MessageComposer";
 import { getBrowserClient } from "@/utils/supabase/browser-singleton";
 import {
   Search,
+  Smartphone,
   MessageCircle,
   RefreshCw,
   Send,
@@ -2027,17 +2029,36 @@ export default function ChatsPage() {
           {chatsLoading ? (
             <ChatListSkeleton />
           ) : chatsError ? (
-            <div className="flex flex-col items-center justify-center h-full gap-3 px-6 text-center">
-              <WifiOff size={28} style={{ color: 'var(--muted-foreground)' }} strokeWidth={1.5} />
-              <p className="text-[13px] font-medium" style={{ color: 'var(--foreground)' }}>{chatsError}</p>
-              <button
-                onClick={() => loadChats(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors hover:bg-[var(--muted)]"
-                style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
-              >
-                <RefreshCw size={12} /> Retry
-              </button>
-            </div>
+            chatsError === "No WhatsApp instance connected" ? (
+              <div className="flex flex-col items-center justify-center h-full gap-5 px-6 text-center py-20">
+                <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shadow-2xs">
+                  <Smartphone size={24} className="text-amber-600 animate-pulse" strokeWidth={1.5} />
+                </div>
+                <div className="space-y-1.5 max-w-xs">
+                  <p className="text-[14px] font-semibold" style={{ color: 'var(--foreground)' }}>Connect WhatsApp Account</p>
+                  <p className="text-[12.5px] leading-normal" style={{ color: 'var(--muted-foreground)' }}>
+                    You need to link a WhatsApp instance in your campaigns settings to load your live chats inbox.
+                  </p>
+                </div>
+                <Link href="/instances">
+                  <Button size="sm" className="h-8 font-semibold px-4 shadow-sm bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white flex items-center gap-1.5">
+                    Link WhatsApp Account
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full gap-3 px-6 text-center py-20">
+                <WifiOff size={28} style={{ color: 'var(--muted-foreground)' }} strokeWidth={1.5} />
+                <p className="text-[13px] font-medium" style={{ color: 'var(--foreground)' }}>{chatsError}</p>
+                <button
+                  onClick={() => loadChats(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors hover:bg-[var(--muted)]"
+                  style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                >
+                  <RefreshCw size={12} /> Retry
+                </button>
+              </div>
+            )
           ) : filteredChats.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-2 px-6 text-center py-16">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-2" style={{ background: 'var(--muted)' }}>

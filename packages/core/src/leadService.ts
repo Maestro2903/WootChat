@@ -27,7 +27,11 @@ export async function uploadLeads(
   ownerId: string,
   campaignId: string,
   csvFileBuffer: Buffer,
-  mediaFile?: Express.Multer.File
+  mediaFile?: {
+    buffer: Buffer;
+    originalname: string;
+    mimetype: string;
+  }
 ): Promise<{
   inserted: number;
   skipped: number;
@@ -55,15 +59,17 @@ export async function uploadLeads(
     throw createError('No valid leads found in CSV', 400);
   }
 
-  // Check for existing leads in this campaign (prevent duplicates)
-  const { data: existingPhones, error: fetchError } = await supabase
+  const newPhones = validation.valid.map((l) => l.phoneNumber);
+
+  const { data: conflictingPhones, error: fetchError } = await supabase
     .from('leads')
     .select('phone_number')
-    .eq('campaign_id', campaignId);
+    .eq('campaign_id', campaignId)
+    .in('phone_number', newPhones);
 
   if (fetchError) throw fetchError;
 
-  const existingSet = new Set((existingPhones || []).map((l) => l.phone_number));
+  const existingSet = new Set((conflictingPhones || []).map((l: any) => l.phone_number));
 
   const newLeads = validation.valid.filter((l) => !existingSet.has(l.phoneNumber));
   const skippedDuplicates = validation.valid.length - newLeads.length;
@@ -121,7 +127,7 @@ export async function getLeadsByCampaign(
 
   const { data: leads, count, error } = await supabase
     .from('leads')
-    .select('*', { count: 'exact' })
+    .select('*', { count: 'estimated' })
     .eq('campaign_id', campaignId)
     .eq('owner_id', ownerId)
     .order('created_at', { ascending: true })
@@ -157,7 +163,7 @@ export async function getAllLeads(
     .select(`
       *,
       campaign:campaigns(name)
-    `, { count: 'exact' })
+    `, { count: 'estimated' })
     .eq('owner_id', ownerId);
 
   if (searchQuery) {
@@ -277,38 +283,59 @@ export async function sendLead(ownerId: string, leadId: string, force: boolean =
     throw createError('Lead is currently being processed', 400);
   }
 
+  const campaign = lead.campaign;
+
+  // Fetch campaign steps
+  const { data: steps } = await supabase
+    .from('campaign_steps')
+    .select('id, step_number, message_template, media_url, media_type')
+    .eq('campaign_id', campaign.id)
+    .order('step_number', { ascending: true });
+
+  const currentStep = steps?.find((s: any) => s.step_number === (lead.current_step_number ?? 0)) ?? steps?.[0];
+  const template = currentStep?.message_template ?? campaign.message_template;
+  const mediaUrl = currentStep?.media_url ?? campaign.media_url;
+  const mediaType = currentStep?.media_type ?? campaign.media_type;
+  const stepId = currentStep?.id;
+  const stepNumber = currentStep?.step_number ?? 0;
+
   // Update lead status
   await supabase
     .from('leads')
     .update({ status: 'queued', error_message: null })
     .eq('id', leadId);
 
-  const campaign = lead.campaign;
-
   // Create job payload
   const jobData: SendMessageJobData = {
     leadId: lead.id,
     campaignId: campaign.id,
+    ownerId,
     businessName: lead.business_name,
     phoneNumber: lead.phone_number,
-    messageTemplate: campaign.message_template,
-    mediaUrl: campaign.media_url,
-    mediaType: campaign.media_type,
+    messageTemplate: template,
+    mediaUrl: mediaUrl ?? null,
+    mediaType: mediaType ?? null,
     dailyLimit: campaign.daily_limit,
     minDelay: campaign.min_delay,
     maxDelay: campaign.max_delay,
+    stepNumber,
+    stepId,
     isSingleSend: true,
   };
 
-  const delay = (Math.floor(Math.random() * (15 - 5 + 1)) + 5) * 1000;
+  const delay = (Math.floor(Math.random() * 10) + 5) * 1000;
+  const jobId = force
+    ? `single-lead-${leadId}-step-${stepNumber}-${Date.now()}`
+    : `campaign-${campaign.id}-lead-${leadId}-step-${stepNumber}`;
 
   await messageQueue.add(`send-${lead.id}-single`, jobData, {
     delay,
-    jobId: `single-lead-${lead.id}-${Date.now()}`,
+    jobId,
   });
 
   return { leadId: lead.id, status: 'queued' };
 }
+
 
 /**
  * Delete an individual lead.
@@ -331,3 +358,62 @@ export async function deleteLead(ownerId: string, leadId: string) {
   
   return { deleted: true, leadId };
 }
+
+/**
+ * Manually create a single lead.
+ */
+export async function createLead(
+  ownerId: string,
+  campaignId: string,
+  businessName: string | null,
+  phoneNumber: string
+) {
+  const supabase = getSupabaseAdmin()!;
+
+  // Verify campaign ownership
+  const { data: campaign } = await supabase
+    .from('campaigns')
+    .select('id')
+    .eq('id', campaignId)
+    .eq('owner_id', ownerId)
+    .single();
+
+  if (!campaign) {
+    throw createError('Campaign not found', 404);
+  }
+
+  const normalized = phoneNumber.trim().replace(/[\s\-\(\)]/g, '');
+  const cleanPhone = normalized.startsWith('+') ? normalized : '+' + normalized;
+
+  if (!PHONE_REGEX.test(cleanPhone)) {
+    throw createError(`Invalid phone number format. Please use E.164 format, e.g. +14155552671`, 400);
+  }
+
+  // Check duplicate
+  const { data: existing } = await supabase
+    .from('leads')
+    .select('id')
+    .eq('campaign_id', campaignId)
+    .eq('phone_number', cleanPhone)
+    .single();
+
+  if (existing) {
+    throw createError(`A lead with phone ${cleanPhone} already exists in this campaign`, 409);
+  }
+
+  const { data, error } = await supabase
+    .from('leads')
+    .insert({
+      campaign_id: campaignId,
+      owner_id: ownerId,
+      business_name: businessName?.trim() || null,
+      phone_number: cleanPhone,
+      status: 'pending',
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return toCamelCase(data);
+}
+

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
+import { QueryProvider } from "@/lib/query-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WootChat — WhatsApp Automation",
+  title: "WootChat — WhatsApp Sequences",
   description: "Internal WhatsApp cold outreach automation platform",
 };
 
@@ -27,7 +28,7 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en">
         <body className={`${sans.variable} ${mono.variable} font-sans antialiased text-[#191919] bg-[#faf9f7]`}>
-          {children}
+          <QueryProvider>{children}</QueryProvider>
         </body>
       </html>
     </ClerkProvider>

@@ -1,7 +1,9 @@
 "use client"
 
-import { useEffect, useState, useMemo } from "react"
-import { getHealth } from "@/lib/api"
+import { useEffect, useState, useMemo, Suspense } from "react"
+import { useSearchParams } from "next/navigation"
+import { getHealth, getInstance } from "@/lib/api"
+import { WhatsAppSettings } from "@/components/WhatsAppSettings"
 import {
   Loader2,
   CheckCircle2,
@@ -25,8 +27,7 @@ import {
   SlidersHorizontal,
   RefreshCw
 } from "lucide-react"
-import { getBrowserClient, getClerkSupabaseClient } from "@/utils/supabase/browser-singleton"
-import { useUser } from "@clerk/nextjs"
+import { useUser, UserProfile } from "@clerk/nextjs"
 import { toast } from "sonner"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
@@ -129,13 +130,21 @@ const TABS: { id: TabId; label: string; icon: any }[] = [
   { id: 'general', label: 'General', icon: User },
   { id: 'deliverability', label: 'Deliverability', icon: Send },
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
-  { id: 'engine', label: 'Campaign Engine', icon: Zap },
+  { id: 'engine', label: 'Sequence Engine', icon: Zap },
   { id: 'diagnostics', label: 'Diagnostics', icon: Activity },
   { id: 'advanced', label: 'Advanced', icon: SlidersHorizontal },
 ];
 
-export default function SettingsPage() {
+function SettingsTabsContent() {
+  const searchParams = useSearchParams()
+  const tabParam = searchParams?.get('tab') as TabId | null
   const [activeTab, setActiveTab] = useState<TabId>('general')
+
+  useEffect(() => {
+    if (tabParam && TABS.some(t => t.id === tabParam)) {
+      setActiveTab(tabParam)
+    }
+  }, [tabParam])
   const [health, setHealth] = useState<any>(null)
   const [queueStats, setQueueStats] = useState<any>(null)
   const { user: clerkUser, isLoaded: clerkLoaded } = useUser()
@@ -169,30 +178,25 @@ export default function SettingsPage() {
     return JSON.stringify(settings) !== JSON.stringify(initialSettings);
   }, [settings, initialSettings]);
 
+  const clerkUserId = clerkUser?.id;
+
   useEffect(() => {
     if (!clerkLoaded) return;
 
-    if (clerkUser) {
+    if (clerkUserId) {
       setUser({ 
-        id: clerkUser.id, 
-        email: clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses?.[0]?.emailAddress || "", 
+        id: clerkUserId, 
+        email: clerkUser?.primaryEmailAddress?.emailAddress || clerkUser?.emailAddresses?.[0]?.emailAddress || "", 
         role: "user",
-        avatar_url: clerkUser.imageUrl,
-        name: clerkUser.fullName || clerkUser.firstName || ""
+        avatar_url: clerkUser?.imageUrl,
+        name: clerkUser?.fullName || clerkUser?.firstName || ""
       })
       
       const loadUserDataAndSettings = async () => {
         try {
-          const supabase = await getClerkSupabaseClient()
-          
-          // Fetch Instance
-          const { data: inst } = await supabase.from('whatsapp_instances')
-            .select('*')
-            .eq('user_id', clerkUser.id)
-            .maybeSingle()
-          if (inst) setInstanceInfo(inst);
+          const instRes = await getInstance()
+          if (instRes?.data) setInstanceInfo(instRes.data);
             
-          // Fetch Settings
           const res = await fetch('/api/settings')
           const resData = await res.json()
           if (resData.success) {
@@ -207,7 +211,15 @@ export default function SettingsPage() {
     } else {
       setUser(null)
     }
+  }, [clerkUserId, clerkLoaded])
 
+  useEffect(() => {
+    if (activeTab !== 'diagnostics') {
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
     const fetchLiveTelemetry = async () => {
       try {
         const [healthRes, queueRes] = await Promise.all([
@@ -227,9 +239,16 @@ export default function SettingsPage() {
     }
 
     fetchLiveTelemetry()
-    const interval = setInterval(fetchLiveTelemetry, 10000) // Poll every 10s
-    return () => clearInterval(interval)
-  }, [clerkUser, clerkLoaded])
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchLiveTelemetry();
+    }, 10000)
+    const onVisibility = () => { if (!document.hidden) fetchLiveTelemetry(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
+  }, [activeTab])
   
   const handleSettingsSave = async () => {
     setSavingSettings(true);
@@ -264,12 +283,12 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto pb-32 animate-in fade-in duration-500">
+    <div className="w-full pb-32 px-4 md:px-8 animate-in fade-in duration-500">
       
       {/* HEADER */}
       <div className="mb-8 pl-4 lg:pl-0 pt-4">
-        <h1 className="text-2xl font-semibold text-[var(--foreground)] tracking-tight">Settings</h1>
-        <p className="text-[14px] text-[var(--muted-foreground)] mt-1.5">
+        <h1 className="text-[20px] font-bold text-[var(--foreground)]">Settings</h1>
+        <p className="text-[12.5px] text-[#6B7280] mt-1">
           Manage your workspace preferences, delivery engine, and connected accounts.
         </p>
       </div>
@@ -286,10 +305,10 @@ export default function SettingsPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all text-left whitespace-nowrap lg:whitespace-normal",
+                  "flex items-center gap-3 px-3 py-2 rounded-[6px] text-[13px] font-medium transition-all text-left whitespace-nowrap lg:whitespace-normal",
                   isActive 
-                    ? "bg-[var(--secondary)] text-[var(--foreground)]" 
-                    : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]/50"
+                    ? "bg-[#F3F4F6] text-[var(--foreground)]" 
+                    : "text-[#6B7280] hover:text-[var(--foreground)] hover:bg-[#F9FAFB]"
                 )}
               >
                 <Icon size={16} className={cn(isActive ? "text-[var(--foreground)]" : "opacity-70")} />
@@ -304,96 +323,24 @@ export default function SettingsPage() {
           
           {/* GENERAL TAB */}
           {activeTab === 'general' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <Section 
-                title="Profile Information" 
-                description="Your personal account details."
-              >
-                <div className="flex items-center gap-6 mb-6">
-                  <div className="w-16 h-16 rounded-full bg-[var(--secondary)] border border-[var(--border)] overflow-hidden flex items-center justify-center shadow-sm">
-                    {user?.avatar_url ? (
-                      <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
-                    ) : (
-                      <User size={24} className="text-[var(--muted-foreground)]" />
-                    )}
-                  </div>
-                  <div>
-                    <button className="text-[13px] font-medium px-3 py-1.5 bg-[var(--secondary)] hover:bg-[var(--secondary)]/80 rounded-md border border-[var(--border)] transition-colors">
-                      Upload new picture
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid gap-4">
-                  <div>
-                    <Label>Full Name</Label>
-                    <Input readOnly value={user?.name || ''} placeholder="Jane Doe" className="bg-[var(--secondary)]/50 text-[var(--muted-foreground)]" />
-                  </div>
-                  <div>
-                    <Label>Email Address</Label>
-                    <Input readOnly value={user?.email || ''} className="bg-[var(--secondary)]/50 text-[var(--muted-foreground)]" />
-                  </div>
-                </div>
-              </Section>
-
-              <Section 
-                title="Workspace" 
-                description="Details about your current organization."
-              >
-                <div>
-                  <Label>Workspace ID</Label>
-                  <div className="flex items-center gap-2">
-                    <Input readOnly value={user?.id || ''} className="font-mono text-[12px] bg-[var(--secondary)]/50 text-[var(--muted-foreground)]" />
-                  </div>
-                </div>
-              </Section>
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300 w-full max-w-4xl">
+              <UserProfile
+                routing="hash"
+                appearance={{
+                  elements: {
+                    card: "shadow-none border border-[#E5E7EB] rounded-[6px] w-full bg-white",
+                    rootBox: "w-full",
+                    scrollBox: "rounded-[6px]",
+                  }
+                }}
+              />
             </div>
           )}
 
           {/* WHATSAPP TAB */}
           {activeTab === 'whatsapp' && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <Section 
-                title="Connected Account" 
-                description="Manage your primary WhatsApp connection for sending messages."
-              >
-                <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-[#25D366]/10 rounded-lg">
-                        <MessageCircle size={18} className="text-[#25D366]" />
-                      </div>
-                      <div>
-                        <h4 className="text-[14px] font-medium text-[var(--foreground)]">Primary WhatsApp</h4>
-                        <p className="text-[13px] text-[var(--muted-foreground)] mt-0.5">
-                          {instanceInfo?.owner_jid ? `+${instanceInfo.owner_jid.split('@')[0]}` : 'Not connected'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusPulse ok={instanceInfo?.status === 'connected'} warning={instanceInfo?.status === 'connecting'} />
-                      <span className="text-[12px] font-medium capitalize text-[var(--muted-foreground)]">
-                        {instanceInfo?.status || 'Offline'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {instanceInfo ? (
-                    <div className="flex gap-3">
-                      <button className="text-[13px] font-medium px-4 py-2 bg-[var(--secondary)] hover:bg-[var(--secondary)]/80 rounded-md border border-[var(--border)] transition-colors">
-                        Re-sync Connection
-                      </button>
-                      <button className="text-[13px] font-medium px-4 py-2 text-red-500 hover:bg-red-500/10 rounded-md transition-colors">
-                        Disconnect
-                      </button>
-                    </div>
-                  ) : (
-                    <button className="text-[13px] font-medium px-4 py-2 bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 rounded-md transition-colors">
-                      Connect WhatsApp
-                    </button>
-                  )}
-                </div>
-              </Section>
+              <WhatsAppSettings />
             </div>
           )}
 
@@ -438,7 +385,7 @@ export default function SettingsPage() {
                 />
 
                 {settings.working_hours_enabled && (
-                  <div className="mt-5 grid sm:grid-cols-3 gap-4 p-4 bg-[var(--card)] border border-[var(--border)] rounded-lg">
+                  <div className="mt-5 grid sm:grid-cols-3 gap-4 p-4 bg-[var(--card)] border border-[#E5E7EB] rounded-[6px]">
                     <div className="sm:col-span-3">
                       <Label>Timezone</Label>
                       <Select 
@@ -515,7 +462,7 @@ export default function SettingsPage() {
                 />
 
                 {settings.macro_cooldown_enabled && (
-                  <div className="mt-5 grid sm:grid-cols-2 gap-6 p-4 bg-[var(--card)] border border-[var(--border)] rounded-lg">
+                  <div className="mt-5 grid sm:grid-cols-2 gap-6 p-4 bg-[var(--card)] border border-[#E5E7EB] rounded-[6px]">
                     <div>
                       <Label>Pause after (messages)</Label>
                       <Input 
@@ -599,7 +546,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm flex items-center justify-between">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px] flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Server size={16} className="text-[var(--muted-foreground)]" />
                     <div>
@@ -612,7 +559,7 @@ export default function SettingsPage() {
                   <StatusPulse ok={health?.status === 'healthy'} warning={health?.status === 'degraded'} />
                 </div>
 
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm flex items-center justify-between">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px] flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Database size={16} className="text-[var(--muted-foreground)]" />
                     <div>
@@ -629,19 +576,19 @@ export default function SettingsPage() {
               <h3 className="text-sm font-medium text-[var(--foreground)] mt-8">Queue Pipeline</h3>
               
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px]">
                   <p className="text-[12px] font-medium text-[var(--muted-foreground)] mb-1">Waiting</p>
                   <p className="text-xl font-semibold text-[var(--foreground)]">{queueStats?.waiting ?? '-'}</p>
                 </div>
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px]">
                   <p className="text-[12px] font-medium text-[var(--muted-foreground)] mb-1">Active</p>
                   <p className="text-xl font-semibold text-blue-500">{queueStats?.active ?? '-'}</p>
                 </div>
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px]">
                   <p className="text-[12px] font-medium text-[var(--muted-foreground)] mb-1">Delayed</p>
                   <p className="text-xl font-semibold text-amber-500">{queueStats?.delayed ?? '-'}</p>
                 </div>
-                <div className="p-4 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-sm">
+                <div className="p-4 bg-white border border-[#E5E7EB] rounded-[6px]">
                   <p className="text-[12px] font-medium text-[var(--muted-foreground)] mb-1">Failed</p>
                   <p className="text-xl font-semibold text-red-500">{queueStats?.failed ?? '-'}</p>
                 </div>
@@ -683,5 +630,17 @@ export default function SettingsPage() {
       </div>
 
     </div>
+  )
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={
+      <div className="py-12 flex justify-center">
+        <Loader2 size={24} className="animate-spin text-gray-400" />
+      </div>
+    }>
+      <SettingsTabsContent />
+    </Suspense>
   )
 }

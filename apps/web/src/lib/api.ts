@@ -1,11 +1,11 @@
 import { getClerkSupabaseClient } from '@/utils/supabase/browser-singleton';
-import { getClerkToken, getClerkUserId } from '@/utils/clerk/token';
+import { getClerkToken, getClerkUserId, invalidateClerkToken } from '@/utils/clerk/token';
 import { toCamelCase, toSnakeCase } from './dbMapping';
 import type { EvolutionChat, EvolutionMessage } from './evolution';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
-async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
+async function fetchAPI<T>(path: string, options?: RequestInit & { signal?: AbortSignal }): Promise<T> {
   const url = `${API_BASE}${path}`;
 
   // Inject Clerk JWT for authenticated API requests
@@ -20,10 +20,36 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
     (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers,
+      signal: options?.signal,
+    });
+  } catch (err: any) {
+    console.warn(`[API Connection Warning] Failed to reach ${url}:`, err.message);
+    throw new Error(`Connection offline or dev server is restarting. Please verify your connection.`);
+  }
+
+  // On 401: cached token may have expired server-side — invalidate and retry once
+  if (res.status === 401) {
+    invalidateClerkToken();
+    const freshToken = await getClerkToken();
+    const retryHeaders: HeadersInit = {
+      ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...options?.headers,
+    };
+    if (freshToken) {
+      (retryHeaders as Record<string, string>)['Authorization'] = `Bearer ${freshToken}`;
+    }
+    const retryRes = await fetch(url, { ...options, headers: retryHeaders, signal: options?.signal });
+    const retryJson = await retryRes.json();
+    if (!retryRes.ok) {
+      throw new Error(retryJson.error || `API error: ${retryRes.status}`);
+    }
+    return retryJson;
+  }
 
   const json = await res.json();
 
@@ -39,18 +65,7 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
 // ──────────────────────────────────────────
 
 export async function getCampaigns() {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { data, error } = await supabase
-    .from('campaigns')
-    .select('*')
-    .eq('owner_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return { success: true, data: toCamelCase(data) };
+  return fetchAPI<{ success: boolean; data: Campaign[] }>('/api/campaigns');
 }
 
 export async function getCampaign(id: string) {
@@ -113,7 +128,7 @@ export async function getSteps(campaignId: string) {
 
 export async function upsertSteps(
   campaignId: string,
-  steps: Pick<CampaignStep, 'stepNumber' | 'messageTemplate' | 'mediaUrl' | 'mediaType' | 'delayHours'>[]
+  steps: Pick<CampaignStep, 'stepNumber' | 'messageTemplate' | 'mediaUrl' | 'mediaType' | 'delayHours' | 'scheduledAt'>[]
 ) {
   return fetchAPI<{ success: boolean; data: CampaignStep[] }>(
     `/api/campaigns/${campaignId}/steps`,
@@ -143,62 +158,27 @@ export async function addLead(campaignId: string, businessName: string, phoneNum
 }
 
 export async function getLeads(campaignId: string, page = 1, limit = 50) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
-
-  const supabase = await getClerkSupabaseClient();
-  const { data, count, error } = await supabase
-    .from('leads')
-    .select('*', { count: 'exact' })
-    .eq('campaign_id', campaignId)
-    .eq('owner_id', userId)
-    .order('created_at', { ascending: false })
-    .range(from, to);
-
-  if (error) throw error;
-
-  return {
-    success: true,
-    data: toCamelCase(data),
-    total: count || 0,
-    page,
-    totalPages: count ? Math.ceil(count / limit) : 1
-  };
+  return fetchAPI<{
+    success: boolean;
+    data: Lead[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }>(`/api/leads?campaignId=${campaignId}&page=${page}&limit=${limit}`);
 }
 
 export async function getAllLeads(page = 1, limit = 50, search?: string) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  let query = supabase
-    .from('leads')
-    .select('*, campaign:campaigns(name)', { count: 'exact' })
-    .eq('owner_id', userId);
-
-  if (search) {
-    query = query.or(`business_name.ilike.%${search}%,phone_number.ilike.%${search}%`);
-  }
-
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
-
-  const { data, count, error } = await query
-    .order('created_at', { ascending: false })
-    .range(from, to);
-
-  if (error) throw error;
-
-  return {
-    success: true,
-    data: toCamelCase(data),
-    total: count || 0,
-    page,
-    totalPages: count ? Math.ceil(count / limit) : 1
-  };
+  const qs = new URLSearchParams();
+  qs.set('page', String(page));
+  qs.set('limit', String(limit));
+  if (search) qs.set('search', search);
+  return fetchAPI<{
+    success: boolean;
+    data: Lead[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }>(`/api/leads?${qs}`);
 }
 
 export async function sendLead(leadId: string, force?: boolean) {
@@ -278,85 +258,35 @@ export async function getHealth(): Promise<{ success: boolean; data: HealthStatu
 }
 
 // ──────────────────────────────────────────
-// Templates API (Direct Supabase)
+// Templates API (via /api/templates)
 // ──────────────────────────────────────────
 
 export async function getTemplates() {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { data, error } = await supabase
-    .from('templates')
-    .select('*')
-    .eq('owner_id', userId)
-    .order('updated_at', { ascending: false });
-
-  if (error) throw error;
-  return { success: true, data: toCamelCase(data) };
+  return fetchAPI<{ success: boolean; data: Template[] }>('/api/templates');
 }
 
 export async function getTemplate(id: string) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { data, error } = await supabase
-    .from('templates')
-    .select('*')
-    .eq('id', id)
-    .eq('owner_id', userId)
-    .single();
-
-  if (error && error.code !== 'PGRST116') throw error;
-  return { success: true, data: data ? toCamelCase(data) : null };
+  return fetchAPI<{ success: boolean; data: Template | null }>(`/api/templates/${id}`);
 }
 
 export async function createTemplate(data: { name: string; content: string }) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { data: result, error } = await supabase
-    .from('templates')
-    .insert(toSnakeCase({ ...data, ownerId: userId }))
-    .select()
-    .single();
-
-  if (error) throw error;
-  return { success: true, data: toCamelCase(result) };
+  return fetchAPI<{ success: boolean; data: Template }>('/api/templates', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
 }
 
 export async function updateTemplate(id: string, data: { name?: string; content?: string }) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { data: result, error } = await supabase
-    .from('templates')
-    .update(toSnakeCase(data))
-    .eq('id', id)
-    .eq('owner_id', userId)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return { success: true, data: toCamelCase(result) };
+  return fetchAPI<{ success: boolean; data: Template }>(`/api/templates/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
 }
 
 export async function deleteTemplate(id: string) {
-  const userId = getClerkUserId();
-  if (!userId) throw new Error('Not authenticated');
-
-  const supabase = await getClerkSupabaseClient();
-  const { error } = await supabase
-    .from('templates')
-    .delete()
-    .eq('id', id)
-    .eq('owner_id', userId);
-
-  if (error) throw error;
-  return { success: true };
+  return fetchAPI<{ success: boolean }>(`/api/templates/${id}`, {
+    method: 'DELETE',
+  });
 }
 
 // ──────────────────────────────────────────
@@ -387,6 +317,7 @@ export interface CampaignStep {
   mediaUrl: string | null;
   mediaType: string | null;
   delayHours: number;
+  scheduledAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -494,48 +425,29 @@ export type { EvolutionChat, EvolutionMessage } from './evolution';
 // Chats API
 // ──────────────────────────────────────────
 
-export async function getChats() {
-  const res = await fetch('/api/chats');
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to fetch chats');
-  }
-  return res.json() as Promise<{ success: boolean; data: EvolutionChat[] }>;
+export async function getChats(signal?: AbortSignal) {
+  return fetchAPI<{ success: boolean; data: EvolutionChat[] }>('/api/chats', { signal });
 }
 
-export async function getChatMessages(remoteJid: string, limit = 50) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/messages?limit=${limit}`);
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to fetch messages');
-  }
-  return res.json() as Promise<{ success: boolean; data: EvolutionMessage[] }>;
+export async function getChatMessages(remoteJid: string, limit = 50, signal?: AbortSignal) {
+  return fetchAPI<{ success: boolean; data: EvolutionMessage[] }>(
+    `/api/chats/${encodeURIComponent(remoteJid)}/messages?limit=${limit}`,
+    { signal }
+  );
 }
 
 export async function markChatRead(remoteJid: string, messageId: string, fromMe: boolean) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/read`, {
+  return fetchAPI<{ success: boolean }>(`/api/chats/${encodeURIComponent(remoteJid)}/read`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messageId, fromMe }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to mark chat as read');
-  }
-  return res.json() as Promise<{ success: boolean }>;
 }
 
 export async function sendChatMessage(remoteJid: string, text: string) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/send`, {
+  return fetchAPI<{ success: boolean; data?: unknown }>(`/api/chats/${encodeURIComponent(remoteJid)}/send`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to send message');
-  }
-  return res.json() as Promise<{ success: boolean; data?: unknown }>;
 }
 
 // ──────────────────────────────────────────
@@ -583,53 +495,30 @@ export interface EvolutionContact {
 // ──────────────────────────────────────────
 
 export async function archiveChat(remoteJid: string, archive: boolean, lastMessageKey: MessageKey) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/archive`, {
+  return fetchAPI<{ success: boolean; archived: boolean }>(`/api/chats/${encodeURIComponent(remoteJid)}/archive`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ archive, lastMessageKey }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to archive chat');
-  }
-  return res.json() as Promise<{ success: boolean; archived: boolean }>;
 }
 
 export async function markChatUnread(remoteJid: string, lastMessageKey: MessageKey) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/unread`, {
+  return fetchAPI<{ success: boolean }>(`/api/chats/${encodeURIComponent(remoteJid)}/unread`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ lastMessageKey }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to mark chat as unread');
-  }
-  return res.json() as Promise<{ success: boolean }>;
 }
 
 export async function fetchProfilePic(remoteJid: string) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/profile-pic`, {
+  return fetchAPI<{ success: boolean; data: ProfilePicResult }>(`/api/chats/${encodeURIComponent(remoteJid)}/profile-pic`, {
     method: 'POST',
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to fetch profile picture');
-  }
-  return res.json() as Promise<{ success: boolean; data: ProfilePicResult }>;
 }
 
 export async function sendPresenceUpdate(remoteJid: string, presence: PresenceType, delay?: number) {
-  const res = await fetch(`/api/chats/${encodeURIComponent(remoteJid)}/presence`, {
+  return fetchAPI<{ success: boolean; throttled?: boolean }>(`/api/chats/${encodeURIComponent(remoteJid)}/presence`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ presence, delay }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to send presence');
-  }
-  return res.json() as Promise<{ success: boolean; throttled?: boolean }>;
 }
 
 // ──────────────────────────────────────────
@@ -642,42 +531,24 @@ export async function deleteMessageEveryone(
   fromMe: boolean,
   participant?: string
 ) {
-  const res = await fetch(`/api/messages/${encodeURIComponent(messageId)}/delete`, {
+  return fetchAPI<{ success: boolean; deleted: string }>(`/api/messages/${encodeURIComponent(messageId)}/delete`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ remoteJid, fromMe, participant }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to delete message');
-  }
-  return res.json() as Promise<{ success: boolean; deleted: string }>;
 }
 
 export async function editMessage(remoteJid: string, messageId: string, fromMe: boolean, text: string) {
-  const res = await fetch(`/api/messages/${encodeURIComponent(messageId)}/update`, {
+  return fetchAPI<{ success: boolean; messageId: string }>(`/api/messages/${encodeURIComponent(messageId)}/update`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ remoteJid, fromMe, text }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to update message');
-  }
-  return res.json() as Promise<{ success: boolean; messageId: string }>;
 }
 
 export async function getMediaBase64(messageId: string, convertToMp4 = false) {
-  const res = await fetch(`/api/messages/${encodeURIComponent(messageId)}/base64`, {
+  return fetchAPI<{ success: boolean; data: MediaBase64Result }>(`/api/messages/${encodeURIComponent(messageId)}/base64`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ convertToMp4 }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to get media');
-  }
-  return res.json() as Promise<{ success: boolean; data: MediaBase64Result }>;
 }
 
 // ──────────────────────────────────────────
@@ -685,42 +556,24 @@ export async function getMediaBase64(messageId: string, convertToMp4 = false) {
 // ──────────────────────────────────────────
 
 export async function searchContacts(query?: string) {
-  const res = await fetch('/api/contacts/search', {
+  return fetchAPI<{ success: boolean; data: EvolutionContact[] }>('/api/contacts/search', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to search contacts');
-  }
-  return res.json() as Promise<{ success: boolean; data: EvolutionContact[] }>;
 }
 
 export async function checkWhatsAppNumbers(numbers: string[]) {
-  const res = await fetch('/api/contacts/check-whatsapp', {
+  return fetchAPI<{ success: boolean; data: WhatsAppNumberCheck[] }>('/api/contacts/check-whatsapp', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ numbers }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to check WhatsApp numbers');
-  }
-  return res.json() as Promise<{ success: boolean; data: WhatsAppNumberCheck[] }>;
 }
 
 export async function searchMessages(remoteJid: string, query: string, page = 1) {
-  const res = await fetch('/api/messages/search', {
+  return fetchAPI<{ success: boolean; data: EvolutionMessage[]; total: number }>('/api/messages/search', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ remoteJid, query, page, offset: 20 }),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to search messages');
-  }
-  return res.json() as Promise<{ success: boolean; data: EvolutionMessage[]; total: number }>;
 }
 
 
@@ -755,16 +608,10 @@ export type {
  * Handles all 11 Evolution API message types through a single call.
  */
 export async function sendMessage(payload: import('@/lib/evolution').MessagePayload) {
-  const res = await fetch('/api/messages/send', {
+  return fetchAPI<{ success: boolean; data?: unknown }>('/api/messages/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to send message');
-  }
-  return res.json() as Promise<{ success: boolean; data?: unknown }>;
 }
 
 export interface UploadResult {
@@ -797,3 +644,528 @@ export async function uploadMedia(
   }
   return res.json();
 }
+
+// ──────────────────────────────────────────
+// Analytics API
+// ──────────────────────────────────────────
+
+export interface AnalyticsTotals {
+  total: number;
+  sent: number;
+  replied: number;
+  failed: number;
+  queued: number;
+  pending: number;
+  completed: number;
+}
+
+export interface CampaignAnalytics {
+  id: string;
+  name: string;
+  status: string;
+  total: number;
+  sent: number;
+  replied: number;
+  failed: number;
+  queued: number;
+  pending: number;
+}
+
+export interface AnalyticsData {
+  totals: AnalyticsTotals;
+  campaigns: CampaignAnalytics[];
+}
+
+export async function getAnalytics(campaignId?: string) {
+  const qs = campaignId ? `?campaignId=${campaignId}` : '';
+  return fetchAPI<{ success: boolean; data: AnalyticsData }>(`/api/analytics${qs}`);
+}
+
+// ──────────────────────────────────────────
+// Campaign Engagement API
+// ──────────────────────────────────────────
+
+export interface EngagementLead {
+  id: string;
+  businessName: string | null;
+  phoneNumber: string;
+  status: string;
+  lastSentAt: string | null;
+  createdAt: string;
+  campaignId: string;
+  campaign: { name: string } | null;
+}
+
+export async function getCampaignEngagement(params?: { campaignId?: string; page?: number; limit?: number }) {
+  const qs = new URLSearchParams();
+  if (params?.campaignId) qs.set('campaignId', params.campaignId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString() ? `?${qs}` : '';
+  return fetchAPI<{ success: boolean; data: EngagementLead[]; total: number; page: number; totalPages: number }>(
+    `/api/campaigns/engagement${query}`
+  );
+}
+
+// ──────────────────────────────────────────
+// Campaign Queue API
+// ──────────────────────────────────────────
+
+export interface QueueLead {
+  id: string;
+  businessName: string | null;
+  phoneNumber: string;
+  status: string;
+  nextScheduledAt: string | null;
+  currentStepNumber: number;
+  campaignId: string;
+  campaign: { name: string } | null;
+}
+
+export async function getCampaignQueue(params?: { campaignId?: string; page?: number; limit?: number }) {
+  const qs = new URLSearchParams();
+  if (params?.campaignId) qs.set('campaignId', params.campaignId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString() ? `?${qs}` : '';
+  return fetchAPI<{ success: boolean; data: QueueLead[]; total: number; page: number; totalPages: number }>(
+    `/api/campaigns/queue${query}`
+  );
+}
+
+// ──────────────────────────────────────────
+// Campaign Replies API
+// ──────────────────────────────────────────
+
+export interface ReplyLead {
+  id: string;
+  businessName: string | null;
+  phoneNumber: string;
+  status: string;
+  repliedAt: string | null;
+  campaignId: string;
+  campaign: { name: string } | null;
+}
+
+export async function getCampaignReplies(params?: { campaignId?: string; sort?: 'asc' | 'desc'; page?: number; limit?: number }) {
+  const qs = new URLSearchParams();
+  if (params?.campaignId) qs.set('campaignId', params.campaignId);
+  if (params?.sort) qs.set('sort', params.sort);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString() ? `?${qs}` : '';
+  return fetchAPI<{ success: boolean; data: ReplyLead[]; total: number; page: number; totalPages: number }>(
+    `/api/campaigns/replies${query}`
+  );
+}
+
+// ──────────────────────────────────────────
+// Campaign Reporting API
+// ──────────────────────────────────────────
+
+export interface ReportingRow {
+  id: string;
+  name: string;
+  status: string;
+  createdAt: string;
+  dailyLimit: number;
+  total: number;
+  sent: number;
+  replied: number;
+  failed: number;
+  replyRate: number;
+}
+
+export async function getCampaignReporting() {
+  return fetchAPI<{ success: boolean; data: ReportingRow[] }>('/api/campaigns/reporting');
+}
+
+// ──────────────────────────────────────────
+// Companies API
+// ──────────────────────────────────────────
+
+export interface Company {
+  id: string;
+  name: string;
+  website: string | null;
+  domain: string | null;
+  phone: string | null;
+  industry: string | null;
+  companySize: string | null;
+  linkedinUrl: string | null;
+  country: string | null;
+  state: string | null;
+  city: string | null;
+  peopleCount?: number;
+  createdAt: string;
+}
+
+export interface CreateCompanyData {
+  name: string;
+  website?: string;
+  industry?: string;
+  companySize?: string;
+  linkedinUrl?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+}
+
+export async function getCompanies(params?: {
+  search?: string;
+  sizeFilter?: string;
+  industryFilter?: string;
+  page?: number;
+  limit?: number;
+  listId?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  if (params?.sizeFilter && params.sizeFilter !== 'all') qs.set('size', params.sizeFilter);
+  if (params?.industryFilter && params.industryFilter !== 'all') qs.set('industry', params.industryFilter);
+  if (params?.listId) qs.set('listId', params.listId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  const query = qs.toString() ? `?${qs}` : '';
+  return fetchAPI<{ success: boolean; data: Company[]; total: number; page: number; totalPages: number }>(
+    `/api/companies${query}`
+  );
+}
+
+export async function createCompany(data: CreateCompanyData) {
+  return fetchAPI<{ success: boolean; data: Company }>('/api/companies', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteCompany(id: string) {
+  return fetchAPI<{ success: boolean }>(`/api/companies/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function bulkDeleteCompanies(ids: string[]) {
+  return fetchAPI<{ success: boolean; deleted: number }>('/api/companies/bulk-delete', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function getCompanyIndustries() {
+  return fetchAPI<{ success: boolean; data: string[] }>('/api/companies/industries');
+}
+
+// ──────────────────────────────────────────
+// Lists API
+// ──────────────────────────────────────────
+
+export interface CustomList {
+  id: string;
+  name: string;
+  type: 'people' | 'company';
+  memberCount: number;
+  createdAt: string;
+}
+
+export async function getLists(type: 'people' | 'company') {
+  return fetchAPI<{ success: boolean; data: CustomList[] }>(`/api/lists?type=${type}`);
+}
+
+export async function createList(name: string, type: 'people' | 'company') {
+  return fetchAPI<{ success: boolean; data: CustomList }>('/api/lists', {
+    method: 'POST',
+    body: JSON.stringify({ name, type }),
+  });
+}
+
+export async function deleteList(id: string, type: 'people' | 'company') {
+  return fetchAPI<{ success: boolean }>(`/api/lists/${id}?type=${type}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function testSegment(industry?: string, size?: string) {
+  return fetchAPI<{ success: boolean; data: { count: number } }>('/api/lists/segment-test', {
+    method: 'POST',
+    body: JSON.stringify({ industry, size }),
+  });
+}
+
+// ──────────────────────────────────────────
+// Imports History API
+// ──────────────────────────────────────────
+
+export interface ImportRecord {
+  id: string;
+  fileName: string;
+  status: string;
+  totalRows: number;
+  processedRows: number;
+  successfulRows: number;
+  failedRows: number;
+  errorMessage: string | null;
+  createdAt: string;
+  type: 'people' | 'company';
+}
+
+export async function getImportHistory() {
+  return fetchAPI<{ success: boolean; data: ImportRecord[] }>('/api/imports/history');
+}
+
+export async function deleteImportRecord(importId: string, importType: 'people' | 'company') {
+  return fetchAPI<{ success: boolean }>('/api/imports/history', {
+    method: 'DELETE',
+    body: JSON.stringify({ importId, importType }),
+  });
+}
+
+export async function clearAllImportHistory() {
+  return fetchAPI<{ success: boolean }>('/api/imports/history', {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+}
+
+export interface WizardMetadata {
+  campaigns: { id: string; name: string }[];
+  lists: { id: string; name: string }[];
+}
+
+export async function getImportWizardMetadata(entityType: 'people' | 'company') {
+  return fetchAPI<{ success: boolean; data: WizardMetadata }>(
+    `/api/imports/wizard-metadata?entityType=${entityType}`
+  );
+}
+
+// ──────────────────────────────────────────
+// Opt-outs API
+// ──────────────────────────────────────────
+
+export interface OptOutLead {
+  id: string;
+  businessName: string | null;
+  phoneNumber: string;
+  stoppedReason: string | null;
+  updatedAt: string;
+  campaignId: string;
+  campaign: { name: string } | null;
+}
+
+export async function getOptOuts(search?: string) {
+  const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+  return fetchAPI<{ success: boolean; data: OptOutLead[] }>(`/api/opt-outs${qs}`);
+}
+
+export async function removeOptOut(leadId: string) {
+  return fetchAPI<{ success: boolean }>(`/api/opt-outs/${leadId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ action: 'remove' }),
+  });
+}
+
+// ──────────────────────────────────────────
+// Instances API
+// ──────────────────────────────────────────
+
+export interface WhatsAppInstance {
+  id: string;
+  instanceName: string;
+  status: string;
+  evolutionInstanceId: string | null;
+  apiToken: string | null;
+  phoneNumber: string | null;
+  ownerJid: string | null;
+  profileName: string | null;
+  profilePicUrl: string | null;
+}
+
+export async function getInstance() {
+  return fetchAPI<{ success: boolean; data: WhatsAppInstance | null }>('/api/instances');
+}
+
+export async function upsertInstance(instanceName: string, data: Partial<Omit<WhatsAppInstance, 'id' | 'instanceName'>>) {
+  return fetchAPI<{ success: boolean; data: WhatsAppInstance }>(`/api/instances/${instanceName}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteInstance(instanceName: string) {
+  return fetchAPI<{ success: boolean }>(`/api/instances/${instanceName}`, {
+    method: 'DELETE',
+  });
+}
+export async function getPeople(params?: {
+  search?: string;
+  companyId?: string;
+  tag?: string;
+  page?: number;
+  limit?: number;
+  listId?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  if (params?.companyId) qs.set('companyId', params.companyId);
+  if (params?.tag) qs.set('tag', params.tag);
+  if (params?.listId) qs.set('listId', params.listId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.limit) qs.set('limit', String(params.limit));
+
+  return fetchAPI<{
+    success: boolean;
+    data: any[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }>(`/api/people?${qs}`);
+}
+
+export async function createPerson(data: any) {
+  return fetchAPI<{ success: boolean; data: any }>('/api/people', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updatePerson(id: string, data: any) {
+  return fetchAPI<{ success: boolean; data: any }>(`/api/people/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deletePeople(ids: string[]) {
+  return fetchAPI<{ success: boolean; deleted: number }>('/api/people/bulk-delete', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function getPeopleTags() {
+  return fetchAPI<{ success: boolean; data: string[] }>('/api/people/tags');
+}
+
+export async function stageImport(
+  entityType: 'people' | 'company',
+  fileName: string,
+  rows: string[][],
+  columnMappings: Record<number, string>
+) {
+  return fetchAPI<{ success: boolean; importId: string }>('/api/imports/stage', {
+    method: 'POST',
+    body: JSON.stringify({ entityType, fileName, rows, columnMappings }),
+  });
+}
+
+// ──────────────────────────────────────────
+// Folders API
+// ──────────────────────────────────────────
+
+export interface FolderList {
+  id: string;
+  name: string;
+  type: 'people' | 'company';
+  memberCount: number;
+  folderId: string | null;
+}
+
+export interface Folder {
+  id: string;
+  ownerId: string;
+  name: string;
+  createdAt: string;
+  lists: FolderList[];
+  listCount: number;
+}
+
+export async function getFolders() {
+  return fetchAPI<{ success: boolean; data: Folder[] }>('/api/folders');
+}
+
+export async function createFolder(name: string) {
+  return fetchAPI<{ success: boolean; data: Folder }>('/api/folders', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function updateFolder(id: string, name: string) {
+  return fetchAPI<{ success: boolean; data: Folder }>(`/api/folders/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteFolder(id: string) {
+  return fetchAPI<{ success: boolean; data: { success: boolean } }>(`/api/folders/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getFolderLists(folderId: string) {
+  return fetchAPI<{ success: boolean; data: FolderList[] }>(`/api/folders/${folderId}/lists`);
+}
+
+export async function enrichImport(
+  rows: any[],
+  entityType: 'people' | 'company',
+  features: { autoCity: boolean; autoIndustry: boolean; autoWebsite: boolean; autoRating: boolean }
+) {
+  return fetchAPI<{ success: boolean; data: { counts: any } }>('/api/imports/enrich', {
+    method: 'POST',
+    body: JSON.stringify({ rows, entityType, features }),
+  });
+}
+
+export async function validateImport(
+  rows: any[],
+  entityType: 'people' | 'company',
+  rules: { verifyPhoneFormat: boolean; removeDuplicates: boolean; skipMissingPhone: boolean; storeEmail: boolean }
+) {
+  return fetchAPI<{ success: boolean; data: any }>('/api/imports/validate', {
+    method: 'POST',
+    body: JSON.stringify({ rows, entityType, rules }),
+  });
+}
+
+export async function processPeopleImport(
+  importId: string,
+  deduplication: string,
+  campaignId: string,
+  listId: string,
+  tags: string
+) {
+  const qs = `?importId=${importId}&deduplication=${deduplication}&campaignId=${campaignId}&listId=${listId}&tags=${encodeURIComponent(tags)}`;
+  return fetchAPI<{ success: boolean; successCount: number; failedCount: number }>(`/api/imports/people/process${qs}`, {
+    method: 'POST',
+  });
+}
+
+export async function processCompaniesImport(
+  importId: string,
+  deduplication: string,
+  listId: string,
+  tags: string
+) {
+  const qs = `?importId=${importId}&deduplication=${deduplication}&listId=${listId}&tags=${encodeURIComponent(tags)}`;
+  return fetchAPI<{ success: boolean; successCount: number; failedCount: number }>(`/api/imports/companies/process${qs}`, {
+    method: 'POST',
+  });
+}
+
+export async function moveContactsToList(payload: {
+  entityType: 'people' | 'company';
+  folderId?: string;
+  newFolderName?: string;
+  listId?: string;
+  newListName?: string;
+  contactIds: string[];
+  fromListId?: string;
+}) {
+  return fetchAPI<{ success: boolean; folderId: string | null; listId: string }>('/api/lists/move-contacts', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+

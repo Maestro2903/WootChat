@@ -168,7 +168,7 @@ function AudioForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Audio URL</label>
         <Input
           id="audio-url-input"
-          placeholder="https://example.com/audio.mp3"
+          placeholder="Audio URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           className="h-9 text-[13px]"
@@ -266,7 +266,7 @@ function MediaForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Media URL</label>
         <Input
           id="media-url-input"
-          placeholder="https://example.com/image.jpg"
+          placeholder="Image URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           className="h-9 text-[13px]"
@@ -292,7 +292,7 @@ function MediaForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mt-1">Caption (optional)</label>
         <Input
           id="media-caption-input"
-          placeholder="Add a caption…"
+          placeholder="Caption"
           value={caption}
           onChange={e => setCaption(e.target.value)}
           className="h-9 text-[13px]"
@@ -348,7 +348,7 @@ function PollForm({
           <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Question</label>
           <Input
             id="poll-question-input"
-            placeholder="What is your question?"
+            placeholder="Question"
             value={question}
             onChange={e => setQuestion(e.target.value)}
             className="h-9 text-[13px]"
@@ -449,9 +449,9 @@ function ButtonsForm({
     <div className="flex flex-col gap-0">
       <SectionHeader title="🔘 Button Message" onClose={onClose} />
       <div className="flex flex-col gap-2 p-4 max-h-80 overflow-y-auto">
-        <Input id="btn-title" placeholder="Title *" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="btn-desc" placeholder="Description *" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="btn-footer" placeholder="Footer (optional)" value={footer} onChange={e => setFooter(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="btn-title" placeholder="Message title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="btn-desc" placeholder="Message description" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="btn-footer" placeholder="Footer text" value={footer} onChange={e => setFooter(e.target.value)} className="h-9 text-[13px]" />
         <p className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mt-1">Buttons ({buttons.length}/5)</p>
         {buttons.map((btn, i) => (
           <div key={i} className="flex items-center gap-2 p-2 bg-[var(--muted)] rounded-xl">
@@ -463,14 +463,14 @@ function ButtonsForm({
               {BUTTON_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
             <Input
-              placeholder="Button text"
+              placeholder="Button label"
               value={btn.displayText}
               onChange={e => updateButton(i, "displayText", e.target.value)}
               className="h-8 text-[12px] flex-1"
             />
             {btn.type === "url" && (
               <Input
-                placeholder="https://…"
+                placeholder="Button URL"
                 value={btn.url ?? ""}
                 onChange={e => updateButton(i, "url", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -478,7 +478,7 @@ function ButtonsForm({
             )}
             {btn.type === "call" && (
               <Input
-                placeholder="+1234567890"
+                placeholder="Phone number"
                 value={btn.phoneNumber ?? ""}
                 onChange={e => updateButton(i, "phoneNumber", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -486,7 +486,7 @@ function ButtonsForm({
             )}
             {btn.type === "copy" && (
               <Input
-                placeholder="Code to copy"
+                placeholder="Coupon code"
                 value={btn.copyCode ?? ""}
                 onChange={e => updateButton(i, "copyCode", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -569,10 +569,10 @@ function ListForm({
     <div className="flex flex-col gap-0">
       <SectionHeader title="📋 List Message" onClose={onClose} />
       <div className="flex flex-col gap-2 p-4 max-h-80 overflow-y-auto">
-        <Input id="list-title" placeholder="List Title *" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="list-title" placeholder="List title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
         <Input id="list-desc" placeholder="Description" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="list-btn" placeholder="Button text" value={buttonText} onChange={e => setButtonText(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="list-footer" placeholder="Footer (optional)" value={footerText} onChange={e => setFooterText(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="list-btn" placeholder="Button label" value={buttonText} onChange={e => setButtonText(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="list-footer" placeholder="Footer text" value={footerText} onChange={e => setFooterText(e.target.value)} className="h-9 text-[13px]" />
 
         {sections.map((section, si) => (
           <div key={si} className="border border-[var(--border)] rounded-xl p-2.5 space-y-1.5">
@@ -586,7 +586,7 @@ function ListForm({
               <div key={ri} className="flex items-center gap-1.5 pl-2">
                 <div className="flex-1 space-y-1">
                   <Input
-                    placeholder="Row title *"
+                    placeholder="Row title"
                     value={row.title}
                     onChange={e => updateRow(si, ri, "title", e.target.value)}
                     className="h-7 text-[12px]"
@@ -661,15 +661,15 @@ function LocationForm({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Latitude *</label>
-            <Input id="loc-lat" placeholder="-16.505538" value={lat} onChange={e => setLat(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="loc-lat" placeholder="Enter latitude" value={lat} onChange={e => setLat(e.target.value)} className="h-9 text-[13px]" />
           </div>
           <div>
             <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Longitude *</label>
-            <Input id="loc-lng" placeholder="-151.742277" value={lng} onChange={e => setLng(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="loc-lng" placeholder="Enter longitude" value={lng} onChange={e => setLng(e.target.value)} className="h-9 text-[13px]" />
           </div>
         </div>
         <Input id="loc-name" placeholder="Place name" value={name} onChange={e => setName(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="loc-addr" placeholder="Address (optional)" value={address} onChange={e => setAddr(e.target.value)} className="h-9 text-[13px]" />
+        <Input id="loc-addr" placeholder="Address" value={address} onChange={e => setAddr(e.target.value)} className="h-9 text-[13px]" />
         {mapsUrl && (
           <a
             href={mapsUrl}
@@ -736,8 +736,8 @@ function ContactForm({
                 </button>
               )}
             </div>
-            <Input id={`ct-name-${i}`} placeholder="Full Name *" value={c.fullName} onChange={e => update(i, "fullName", e.target.value)} className="h-8 text-[12px]" />
-            <Input id={`ct-phone-${i}`} placeholder="Phone Number *" value={c.phoneNumber} onChange={e => update(i, "phoneNumber", e.target.value)} className="h-8 text-[12px]" />
+            <Input id={`ct-name-${i}`} placeholder="Full name" value={c.fullName} onChange={e => update(i, "fullName", e.target.value)} className="h-8 text-[12px]" />
+            <Input id={`ct-phone-${i}`} placeholder="Phone number" value={c.phoneNumber} onChange={e => update(i, "phoneNumber", e.target.value)} className="h-8 text-[12px]" />
             <Input id={`ct-org-${i}`} placeholder="Organization" value={c.organization ?? ""} onChange={e => update(i, "organization", e.target.value)} className="h-8 text-[12px]" />
             <Input id={`ct-email-${i}`} placeholder="Email" value={c.email ?? ""} onChange={e => update(i, "email", e.target.value)} className="h-8 text-[12px]" />
           </div>
@@ -809,7 +809,7 @@ function StickerForm({
       <div className="flex flex-col gap-2 p-4">
         <Input
           id="sticker-url"
-          placeholder="https://example.com/sticker.webp"
+          placeholder="Sticker URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           disabled={!!file || busy}
@@ -898,13 +898,13 @@ function StatusForm({
           {type === "text" ? (
             <textarea
               id="status-content"
-              placeholder="What's on your mind?"
+              placeholder="Status text"
               value={content}
               onChange={e => setContent(e.target.value)}
               className="w-full h-20 px-3 py-2 text-[13px] border border-[var(--border)] rounded-xl resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             />
           ) : (
-            <Input id="status-url" placeholder="https://example.com/media.jpg" value={content} onChange={e => setContent(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="status-url" placeholder="Media URL" value={content} onChange={e => setContent(e.target.value)} className="h-9 text-[13px]" />
           )}
         </div>
         {type === "text" && (
@@ -1103,7 +1103,7 @@ export function MessageComposer({
         <textarea
           ref={textareaRef}
           id="chat-composer"
-          placeholder={mode !== "text" ? `Use the ${MODES.find(m => m.mode === mode)?.label} form above…` : "Message..."}
+          placeholder={mode !== "text" ? `Use the ${MODES.find(m => m.mode === mode)?.label} form above…` : "Message"}
           value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => {

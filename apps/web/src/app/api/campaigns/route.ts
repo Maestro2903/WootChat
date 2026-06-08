@@ -1,67 +1,57 @@
-import { getClerkSupabaseClient } from "@/utils/supabase/server";
 import { auth } from "@clerk/nextjs/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getCampaigns, createCampaign } from "@outreach/core/src/campaignService";
+import { toSnakeCase } from "@/lib/dbMapping";
 
-export async function POST(request: Request) {
+export async function GET() {
   const { userId } = await auth();
-  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const user = { id: userId };
-  const supabase = await getClerkSupabaseClient();
-  const authError = null;
-
-  if (authError || !user) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  try {
+    const data = await getCampaigns(userId);
+    // Return snake_case structure because list views expect snake_case fields
+    return NextResponse.json({ success: true, data: toSnakeCase(data) });
+  } catch (err: any) {
+    console.error("[GET /api/campaigns]", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: Record<string, any>;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { name, messageTemplate, mediaUrl, mediaType, dailyLimit, minDelay, maxDelay } = body as {
-    name?: string;
-    messageTemplate?: string;
-    mediaUrl?: string;
-    mediaType?: string;
-    dailyLimit?: number;
-    minDelay?: number;
-    maxDelay?: number;
-  };
+  const { name, messageTemplate } = body;
 
   if (!name || !messageTemplate) {
-    return Response.json({ error: "name and messageTemplate are required" }, { status: 400 });
+    return NextResponse.json({ error: "name and messageTemplate are required" }, { status: 400 });
   }
 
-  const { data, error } = await supabase
-    .from("campaigns")
-    .insert({
+  try {
+    const data = await createCampaign(userId, {
       name,
-      message_template: messageTemplate,
-      media_url: mediaUrl ?? null,
-      media_type: mediaType ?? null,
-      daily_limit: dailyLimit ?? 30,
-      min_delay: minDelay ?? 45,
-      max_delay: maxDelay ?? 180,
-      owner_id: user.id,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+      messageTemplate,
+      mediaUrl: body.mediaUrl,
+      mediaType: body.mediaType,
+      dailyLimit: body.dailyLimit,
+      minDelay: body.minDelay,
+      maxDelay: body.maxDelay,
+    });
+    // Return snake_case structure to keep consistency with the client expectations
+    return NextResponse.json({ success: true, data: toSnakeCase(data) }, { status: 201 });
+  } catch (err: any) {
+    console.error("[POST /api/campaigns]", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
   }
-
-  return Response.json({ success: true, data: toCamel(data) }, { status: 201 });
-}
-
-// ── helpers ───────────────────────────────────────────────────────────────────
-
-function toCamel(row: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(row).map(([k, v]) => [
-      k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()),
-      v,
-    ])
-  );
 }

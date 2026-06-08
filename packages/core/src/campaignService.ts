@@ -38,11 +38,11 @@ export async function createCampaign(ownerId: string, data: {
 
 /**
  * Get all campaigns with aggregated lead status counts.
+ * Uses a single SQL aggregation query instead of fetching all leads into JS memory.
  */
 export async function getCampaigns(ownerId: string) {
   const supabase = getSupabaseAdmin()!;
-  
-  // Fetch campaigns
+
   const { data: campaigns, error: campaignsError } = await supabase
     .from('campaigns')
     .select('*')
@@ -50,50 +50,42 @@ export async function getCampaigns(ownerId: string) {
     .order('created_at', { ascending: false });
 
   if (campaignsError) throw campaignsError;
-  
   if (!campaigns || campaigns.length === 0) return [];
 
   const campaignIds = campaigns.map((c: any) => c.id);
 
-  // Fetch all leads for these campaigns to aggregate stats
-  const { data: leads, error: leadsError } = await supabase
-    .from('leads')
-    .select('campaign_id, status')
-    .in('campaign_id', campaignIds);
+  const { data: statsRows, error: statsError } = await supabase
+    .rpc('get_campaign_lead_stats', { p_campaign_ids: campaignIds });
 
-  if (leadsError) throw leadsError;
+  const statsMap = new Map<string, any>();
+  if (!statsError && statsRows) {
+    for (const row of statsRows) {
+      statsMap.set(row.campaign_id, {
+        total:   Number(row.total)   || 0,
+        pending: Number(row.pending) || 0,
+        queued:  Number(row.queued)  || 0,
+        sent:    Number(row.sent)    || 0,
+        failed:  Number(row.failed)  || 0,
+        replied: Number(row.replied) || 0,
+      });
+    }
+  }
 
-  const campaignsWithStats = campaigns.map((campaign: any) => {
-    const campaignLeads = leads.filter((l: any) => l.campaign_id === campaign.id);
-    
-    const leadStats = {
-      total: campaignLeads.length,
-      pending: 0,
-      queued: 0,
-      sent: 0,
-      failed: 0,
-      replied: 0,
+  return campaigns.map((campaign: any) => {
+    const leadStats = statsMap.get(campaign.id) ?? {
+      total: 0, pending: 0, queued: 0, sent: 0, failed: 0, replied: 0,
     };
-
-    campaignLeads.forEach((l: any) => {
-      const status = l.status as keyof typeof leadStats;
-      if (status in leadStats) {
-        leadStats[status]++;
-      }
-    });
-
     return { ...toCamelCase(campaign), leadStats };
   });
-
-  return campaignsWithStats;
 }
 
 /**
  * Get a single campaign with lead details and steps.
+ * Runs the three sub-queries in parallel to eliminate sequential waterfall.
  */
 export async function getCampaignById(id: string, ownerId: string) {
   const supabase = getSupabaseAdmin()!;
-  
+
   const { data: campaign, error: campaignError } = await supabase
     .from('campaigns')
     .select('*')
@@ -103,51 +95,38 @@ export async function getCampaignById(id: string, ownerId: string) {
 
   if (campaignError || !campaign) throw createError('Campaign not found', 404);
 
-  // Fetch leads
-  const { data: leadsData, error: leadsError } = await supabase
-    .from('leads')
-    .select('*')
-    .eq('campaign_id', id)
-    .order('created_at', { ascending: true })
-    .limit(100);
+  const [leadsResult, statsResult, stepsResult] = await Promise.all([
+    supabase
+      .from('leads')
+      .select('*')
+      .eq('campaign_id', id)
+      .order('created_at', { ascending: true })
+      .limit(100),
+    supabase
+      .rpc('get_campaign_lead_stats', { p_campaign_ids: [id] }),
+    supabase
+      .from('campaign_steps')
+      .select('*')
+      .eq('campaign_id', id)
+      .order('step_number', { ascending: true }),
+  ]);
 
-  // Fetch all statuses for stats
-  const { data: allStatuses } = await supabase
-    .from('leads')
-    .select('status')
-    .eq('campaign_id', id);
-
+  const statsRow = statsResult.data?.[0];
   const leadStats = {
-    total: allStatuses ? allStatuses.length : 0,
-    pending: 0,
-    queued: 0,
-    sent: 0,
-    failed: 0,
-    replied: 0,
+    total:   Number(statsRow?.total)   || 0,
+    pending: Number(statsRow?.pending) || 0,
+    queued:  Number(statsRow?.queued)  || 0,
+    sent:    Number(statsRow?.sent)    || 0,
+    failed:  Number(statsRow?.failed)  || 0,
+    replied: Number(statsRow?.replied) || 0,
   };
 
-  if (allStatuses) {
-    allStatuses.forEach((l: any) => {
-      const status = l.status as keyof typeof leadStats;
-      if (status in leadStats) leadStats[status]++;
-    });
-  }
-
-  // Fetch steps
-  const { data: stepsData } = await supabase
-    .from('campaign_steps')
-    .select('*')
-    .eq('campaign_id', id)
-    .order('step_number', { ascending: true });
-
-  const result = {
+  return {
     ...toCamelCase(campaign),
-    leads: leadsData ? toCamelCase(leadsData) : [],
-    steps: stepsData ? toCamelCase(stepsData) : [],
+    leads: leadsResult.data ? toCamelCase(leadsResult.data) : [],
+    steps: stepsResult.data ? toCamelCase(stepsResult.data) : [],
     leadStats,
   };
-
-  return result;
 }
 
 /**
@@ -192,6 +171,33 @@ export async function startCampaign(id: string, ownerId: string) {
   if (checkError || !campaign) throw createError('Campaign not found', 404);
   if (campaign.status === 'running') throw createError('Campaign is already running', 400);
 
+  // Verify user has a connected WhatsApp instance
+  const { data: instance, error: instanceError } = await supabase
+    .from('whatsapp_instances')
+    .select('status')
+    .eq('user_id', ownerId)
+    .maybeSingle();
+
+  if (instanceError || !instance || instance.status !== 'connected') {
+    throw createError("You must connect a WhatsApp number under 'Connections' and ensure it is fully linked before launching a campaign.", 400);
+  }
+
+  // Fetch User Settings
+  const { data: settings } = await supabase
+    .from('user_settings')
+    .select('*')
+    .eq('owner_id', ownerId)
+    .maybeSingle();
+
+  const userSettings = settings || {
+    max_daily_sends: 500,
+    min_send_delay: 30,
+    max_send_delay: 60,
+    macro_cooldown_enabled: true,
+    macro_cooldown_messages: 20,
+    macro_cooldown_delay_min: 10,
+  };
+
   const { data: leads } = await supabase
     .from('leads')
     .select('*')
@@ -216,7 +222,15 @@ export async function startCampaign(id: string, ownerId: string) {
   await supabase.from('campaigns').update({ status: 'running' }).eq('id', id);
 
   let cumulativeDelay = 0;
-  const { min_delay: minDelay, max_delay: maxDelay } = campaign;
+  const minDelay = userSettings.min_send_delay;
+  const maxDelay = userSettings.max_send_delay;
+  const dailyLimit = userSettings.max_daily_sends;
+
+  const existingJobs = await messageQueue.getJobs(['waiting', 'delayed']);
+  const existingJobIds = new Set(existingJobs.filter(Boolean).map((j: any) => j.id));
+
+  const jobsToAdd: { name: string; data: SendMessageJobData; opts: { delay: number; jobId: string } }[] = [];
+  const leadIdsToQueue: string[] = [];
 
   for (let i = 0; i < leads.length; i++) {
     const lead = leads[i];
@@ -224,17 +238,14 @@ export async function startCampaign(id: string, ownerId: string) {
     const messageDelay = randomBetween(minDelay, maxDelay) * 1000;
     cumulativeDelay += messageDelay;
 
-    const cooldownInterval = randomBetween(15, 20);
-    if (i > 0 && i % cooldownInterval === 0) {
-      const cooldownMs = randomBetween(10, 20) * 60 * 1000;
+    if (userSettings.macro_cooldown_enabled && i > 0 && i % userSettings.macro_cooldown_messages === 0) {
+      const cooldownMs = userSettings.macro_cooldown_delay_min * 60 * 1000;
       cumulativeDelay += cooldownMs;
     }
 
     const jobId = `campaign-${campaign.id}-lead-${lead.id}-step-0`;
 
-    // Check if job already exists to prevent duplicate enqueuing
-    const existingJob = await messageQueue.getJob(jobId);
-    if (existingJob) {
+    if (existingJobIds.has(jobId)) {
       console.log(`[campaignService] Job ${jobId} already exists — skipping duplicate enqueue`);
       continue;
     }
@@ -248,20 +259,23 @@ export async function startCampaign(id: string, ownerId: string) {
       messageTemplate: initialTemplate,
       mediaUrl: initialMediaUrl,
       mediaType: initialMediaType,
-      dailyLimit: campaign.daily_limit,
-      minDelay: campaign.min_delay,
-      maxDelay: campaign.max_delay,
+      dailyLimit,
+      minDelay,
+      maxDelay,
       stepNumber: 0,
       stepId: step0Id,
     };
 
-    await messageQueue.add(`send-${lead.id}`, jobData, {
-      delay: cumulativeDelay,
-      jobId,
-    });
-
-    await supabase.from('leads').update({ status: 'queued' }).eq('id', lead.id);
+    jobsToAdd.push({ name: `send-${lead.id}`, data: jobData, opts: { delay: cumulativeDelay, jobId } });
+    leadIdsToQueue.push(lead.id);
   }
+
+  await Promise.all(jobsToAdd.map(({ name, data, opts }) => messageQueue.add(name, data, opts)));
+
+  if (leadIdsToQueue.length > 0) {
+    await supabase.from('leads').update({ status: 'queued' }).in('id', leadIdsToQueue);
+  }
+
 
   return {
     campaignId: id,
@@ -334,6 +348,7 @@ export async function resetCampaign(id: string, ownerId: string) {
 
   const jobs = await messageQueue.getJobs(['waiting', 'delayed']);
   for (const job of jobs) {
+    if (!job) continue; // BullMQ v5 may return undefined slots in the array
     if (job.data?.campaignId === id) {
       await job.remove();
     }
@@ -380,6 +395,7 @@ export async function deleteCampaign(id: string, ownerId: string) {
 
   const jobs = await messageQueue.getJobs(['waiting', 'delayed']);
   for (const job of jobs) {
+    if (!job) continue; // BullMQ v5 may return undefined slots in the array
     if (job.data?.campaignId === id) {
       await job.remove();
     }

@@ -1,46 +1,23 @@
-import { getClerkSupabaseClient } from "@/utils/supabase/server";
 import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+import { pauseCampaign } from "@outreach/core/src/campaignService";
+import { toSnakeCase } from "@/lib/dbMapping";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(_req: Request, { params }: Params) {
   const { id } = await params;
   const { userId } = await auth();
-  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const user = { id: userId };
-  const supabase = await getClerkSupabaseClient();
-  const authError = null;
-
-  if (authError || !user) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: campaign, error: fetchError } = await supabase
-    .from("campaigns")
-    .select("status")
-    .eq("id", id)
-    .eq("owner_id", user.id)
-    .single();
-
-  if (fetchError || !campaign) {
-    return Response.json({ error: "Campaign not found" }, { status: 404 });
+  try {
+    const data = await pauseCampaign(id, userId);
+    return NextResponse.json({ success: true, data: toSnakeCase(data) });
+  } catch (err: any) {
+    console.error(`[POST /api/campaigns/${id}/pause]`, err);
+    const status = err.status || 500;
+    return NextResponse.json({ error: err.message }, { status });
   }
-
-  if (campaign.status !== "running") {
-    return Response.json({ error: "Campaign is not running" }, { status: 400 });
-  }
-
-  // Only update DB status. The BullMQ worker checks campaign status before
-  // each send and will re-delay any jobs that run while status is 'paused'.
-  // We do NOT globally pause the BullMQ queue — that would freeze ALL campaigns.
-  const { error } = await supabase
-    .from("campaigns")
-    .update({ status: "paused" })
-    .eq("id", id);
-
-  if (error) {
-    return Response.json({ error: error.message }, { status: 500 });
-  }
-
-  return Response.json({ success: true, data: { campaignId: id, status: "paused" } });
 }

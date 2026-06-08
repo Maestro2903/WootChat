@@ -1,39 +1,22 @@
-import { getClerkSupabaseClient } from "@/utils/supabase/server";
 import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+import { deleteLead } from "@outreach/core/src/leadService";
 
 type Params = { params: Promise<{ leadId: string }> };
-
-// ── DELETE /api/leads/[leadId] ────────────────────────────────────────────────
 
 export async function DELETE(_req: Request, { params }: Params) {
   const { leadId } = await params;
   const { userId } = await auth();
-  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const user = { id: userId };
-  const supabase = await getClerkSupabaseClient();
-  const authError = null;
-
-  if (authError || !user) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Verify ownership via owner_id
-  const { data: lead } = await supabase
-    .from("leads")
-    .select("id")
-    .eq("id", leadId)
-    .eq("owner_id", user.id)
-    .single();
-
-  if (!lead) {
-    return Response.json({ error: "Lead not found" }, { status: 404 });
+  try {
+    const res = await deleteLead(userId, leadId);
+    return NextResponse.json({ success: true, data: res });
+  } catch (err: any) {
+    console.error(`[DELETE /api/leads/${leadId}]`, err);
+    const status = err.status || 500;
+    return NextResponse.json({ error: err.message }, { status });
   }
-
-  const { error } = await supabase.from("leads").delete().eq("id", leadId);
-
-  if (error) {
-    return Response.json({ error: error.message }, { status: 500 });
-  }
-
-  return Response.json({ success: true, data: { deleted: true, leadId } });
 }

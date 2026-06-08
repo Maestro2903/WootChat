@@ -25,6 +25,9 @@ import { createClient } from "@supabase/supabase-js";
 
 const HEALTH_TIMEOUT_MS = 5000;
 
+const healthCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL_MS = 15000; // 15 seconds cache
+
 function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -174,6 +177,12 @@ export async function GET(): Promise<Response> {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const now = Date.now();
+  const cached = healthCache.get(userId);
+  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    return Response.json({ success: true, data: cached.data });
+  }
+
   const supabase = getSupabaseAdmin();
 
   // Run all checks in parallel for minimum latency
@@ -216,6 +225,8 @@ export async function GET(): Promise<Response> {
     },
     checkedAt: new Date().toISOString(),
   };
+
+  healthCache.set(userId, { data: result, timestamp: now });
 
   // Return 200 always — the caller inspects `status` field.
   // 503 would cause the frontend to mishandle the JSON body.

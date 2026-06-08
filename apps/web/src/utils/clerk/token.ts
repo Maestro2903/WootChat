@@ -29,14 +29,30 @@ export async function getClerkToken(): Promise<string | null> {
     return _cachedToken;
   }
 
+  // Poll up to 20 times (1 second total) to allow Clerk to initialize
+  for (let i = 0; i < 20; i++) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const clerk = (window as any).Clerk;
+      if (clerk?.session) {
+        const token = (await clerk.session.getToken()) ?? null;
+        _cachedToken = token;
+        _tokenExpiresAt = Date.now() + 50_000;
+        return token;
+      }
+    } catch {
+      // ignore and continue polling
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const clerk = (window as any).Clerk;
     if (!clerk?.session) return null;
     const token = (await clerk.session.getToken()) ?? null;
     _cachedToken = token;
-    // Cache for 50s — Clerk tokens expire at 60s, giving a 10s refresh window
-    _tokenExpiresAt = now + 50_000;
+    _tokenExpiresAt = Date.now() + 50_000;
     return token;
   } catch {
     return null;
@@ -52,11 +68,27 @@ export function invalidateClerkToken(): void {
 }
 
 /**
- * Returns the current Clerk user ID synchronously.
+ * Returns the current Clerk user ID asynchronously.
+ * Polls for up to 1 second to wait for window.Clerk to load, avoiding initial load timing bugs.
  * Used to filter Supabase DB queries by owner_id.
  */
-export function getClerkUserId(): string | null {
+export async function getClerkUserId(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
+  
+  // Poll up to 20 times (1 second total) to allow Clerk to initialize
+  for (let i = 0; i < 20; i++) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const clerk = (window as any).Clerk;
+      if (clerk?.user?.id) {
+        return clerk.user.id;
+      }
+    } catch {
+      // ignore and continue polling
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const clerk = (window as any).Clerk;

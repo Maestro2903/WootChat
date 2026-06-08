@@ -55,25 +55,25 @@ export function AnimatedCampaignIndicator({
     running: {
       dotColor: "bg-emerald-500",
       ringColor: "bg-emerald-500/30",
-      label: "Campaign Running",
+      label: "Sequence Running",
       labelColor: "text-emerald-700 dark:text-emerald-400",
     },
     paused: {
       dotColor: "bg-amber-500",
       ringColor: "bg-amber-500/25",
-      label: "Campaign Paused",
+      label: "Sequence Paused",
       labelColor: "text-amber-700 dark:text-amber-400",
     },
     completed: {
       dotColor: "bg-emerald-500",
       ringColor: null,
-      label: "Campaign Complete",
+      label: "Sequence Complete",
       labelColor: "text-emerald-700 dark:text-emerald-400",
     },
     failed: {
       dotColor: "bg-red-500",
       ringColor: "bg-red-500/25",
-      label: "Campaign Failed",
+      label: "Sequence Failed",
       labelColor: "text-red-600 dark:text-red-400",
     },
     draft: {
@@ -413,10 +413,10 @@ export function OptimisticCampaignControls({
     try {
       await onAction(action);
       const labels: Record<ControlAction, string> = {
-        start: "Campaign started",
-        pause: "Campaign paused",
-        resume: "Campaign resumed",
-        reset: "Campaign reset",
+        start: "Sequence started",
+        pause: "Sequence paused",
+        resume: "Sequence resumed",
+        reset: "Sequence reset",
       };
       setCtrl({ loading: false, pendingAction: null, confirmAction: null, successLabel: labels[action] });
       successTimer.current = setTimeout(() => {
@@ -463,7 +463,7 @@ export function OptimisticCampaignControls({
   if (ctrl.confirmAction) {
     const confirmLabels: Record<ControlAction, { title: string; confirm: string }> = {
       reset: {
-        title: "Reset this campaign?",
+        title: "Reset this sequence?",
         confirm: "Yes, Reset",
       },
       resume: {
@@ -536,13 +536,13 @@ export function OptimisticCampaignControls({
                   className="w-full border-amber-200 bg-amber-50/50 text-amber-700 hover:bg-amber-50 hover:border-amber-300 dark:bg-amber-950/20 dark:border-amber-900 dark:text-amber-400 transition-all shadow-sm text-xs h-8 font-medium"
                 >
                   <Pause size={12} className="mr-2" />
-                  Pause Campaign
+                  Pause Sequence
                 </Button>
                 <button
                   onClick={() => requestConfirm("reset")}
                   className="w-full flex items-center justify-center gap-2 h-8 rounded-md text-[11.5px] font-medium text-red-600/70 hover:text-red-700 hover:bg-red-50/80 dark:text-red-400/70 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-all"
                 >
-                  Reset Campaign
+                  Reset Sequence
                 </button>
               </>
             )}
@@ -557,13 +557,13 @@ export function OptimisticCampaignControls({
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all text-xs h-8 font-medium"
                 >
                   <Play size={12} className="mr-2" />
-                  Resume Campaign
+                  Resume Sequence
                 </Button>
                 <button
                   onClick={() => requestConfirm("reset")}
                   className="w-full flex items-center justify-center gap-2 h-8 rounded-md text-[11.5px] font-medium text-red-600/70 hover:text-red-700 hover:bg-red-50/80 dark:text-red-400/70 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-all"
                 >
-                  Reset Campaign
+                  Reset Sequence
                 </button>
               </>
             )}
@@ -591,7 +591,7 @@ export function OptimisticCampaignControls({
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all text-xs h-8 font-medium"
               >
                 <Play size={12} className="mr-2" />
-                Deploy Campaign
+                Deploy Sequence
               </Button>
             )}
           </motion.div>
