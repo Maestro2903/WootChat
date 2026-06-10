@@ -21,10 +21,7 @@ create index if not exists idx_webhook_events_event_type  on public.webhook_even
 -- Enable RLS (open policy — no data leakage risk since only backend writes here)
 alter table public.webhook_events enable row level security;
 
--- Backend service role writes (via Supabase admin client, bypasses RLS)
--- Authenticated users can read their own events only — no write from frontend
-create policy "service_role_write_webhook_events" on public.webhook_events
-  for insert with check (true);
+-- Backend service role writes bypass RLS automatically. No frontend write allowed.
 
 create policy "allow_authenticated_read_webhook_events" on public.webhook_events
   for select using (auth.role() = 'authenticated');

@@ -339,7 +339,6 @@ function PeopleCRMPageContent() {
                 />
                 <Input
                   id="crm-people-search"
-                  placeholder="Search leads"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -588,14 +587,12 @@ function PeopleCRMPageContent() {
             <div className="grid grid-cols-2 gap-4">
               <FormField label="First Name">
                 <Input
-                  placeholder="Enter first name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                 />
               </FormField>
               <FormField label="Last Name">
                 <Input
-                  placeholder="Enter last name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                 />
@@ -606,14 +603,12 @@ function PeopleCRMPageContent() {
               <FormField label="Email">
                 <Input
                   type="email"
-                  placeholder="Enter email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </FormField>
               <FormField label="Phone Number">
                 <Input
-                  placeholder="e.g. +1 555 000 0000"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
@@ -622,7 +617,6 @@ function PeopleCRMPageContent() {
 
             <FormField label="Job Title">
               <Input
-                placeholder="Enter job title"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
               />
@@ -648,7 +642,6 @@ function PeopleCRMPageContent() {
                 </FormField>
                 <FormField label="Or Create New">
                   <Input
-                    placeholder="Enter company name"
                     value={newCompanyName}
                     onChange={(e) => {
                       setNewCompanyName(e.target.value);
@@ -661,7 +654,6 @@ function PeopleCRMPageContent() {
 
             <FormField label="Tags">
               <Input
-                placeholder="e.g. vip, prospect, warm"
                 value={personTags}
                 onChange={(e) => setPersonTags(e.target.value)}
               />
@@ -712,7 +704,6 @@ function PeopleCRMPageContent() {
             {moveFolderId === "new" && (
               <FormField label="New Folder Name">
                 <Input
-                  placeholder="Enter folder name"
                   value={moveNewFolderName}
                   onChange={(e) => setMoveNewFolderName(e.target.value)}
                   required
@@ -752,7 +743,6 @@ function PeopleCRMPageContent() {
             {moveListId === "new" && (
               <FormField label="New List Name">
                 <Input
-                  placeholder="Enter list name"
                   value={moveNewListName}
                   onChange={(e) => setMoveNewListName(e.target.value)}
                   required

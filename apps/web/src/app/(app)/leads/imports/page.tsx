@@ -813,7 +813,6 @@ export default function ImportsCRMPage() {
                     ) : (
                       <div className="flex gap-2">
                         <Input
-                          placeholder="Enter folder name"
                           value={newFolderName}
                           onChange={(e) => setNewFolderName(e.target.value)}
                           className="flex-1"
@@ -849,7 +848,6 @@ export default function ImportsCRMPage() {
                       </Select>
                     ) : (
                       <Input
-                        placeholder="Enter list name"
                         value={newListName}
                         onChange={(e) => setNewListName(e.target.value)}
                       />
@@ -873,7 +871,6 @@ export default function ImportsCRMPage() {
                       <Tag size={12} /> Global Tags (comma-separated)
                     </label>
                     <Input
-                      placeholder="Enter tags (comma-separated)"
                       value={globalTags}
                       onChange={(e) => setGlobalTags(e.target.value)}
                     />

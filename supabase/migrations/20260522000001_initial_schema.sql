@@ -13,8 +13,8 @@
 -- ──────────────────────────────────────────
 -- 1. Enable extensions
 -- ──────────────────────────────────────────
-create extension if not exists "uuid-ossp";
-create extension if not exists "pg_trgm";      -- for ILIKE search optimisation
+create extension if not exists "uuid-ossp" with schema extensions;
+create extension if not exists "pg_trgm" with schema extensions;      -- for ILIKE search optimisation
 
 -- ──────────────────────────────────────────
 -- 2. Core domain tables (mirrors Prisma schema)
@@ -100,7 +100,7 @@ create index if not exists idx_leads_phone_number_trgm    on public.leads using 
 -- ──────────────────────────────────────────
 
 create or replace function public.handle_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
@@ -162,6 +162,11 @@ begin
   return new;
 end;
 $$;
+
+-- Revoke execute on handle_new_user from public/anon/authenticated roles
+revoke execute on function public.handle_new_user() from public;
+revoke execute on function public.handle_new_user() from anon;
+revoke execute on function public.handle_new_user() from authenticated;
 
 -- Drop and recreate so it's idempotent
 drop trigger if exists on_auth_user_created on auth.users;

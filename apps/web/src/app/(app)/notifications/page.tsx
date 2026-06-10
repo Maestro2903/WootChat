@@ -357,7 +357,6 @@ export default function NotificationsPage() {
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
               <Input
                 id="notif-search"
-                placeholder="Search notifications"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-8 h-8 text-[12.5px] w-52 border-[#E5E7EB]"

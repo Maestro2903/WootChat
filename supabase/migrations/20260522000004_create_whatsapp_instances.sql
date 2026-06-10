@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS public.whatsapp_instances (
 
 -- Add updated_at trigger
 CREATE OR REPLACE FUNCTION public.set_current_timestamp_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER SET search_path = '' AS $$
 BEGIN
   NEW.updated_at = timezone('utc'::text, now());
   RETURN NEW;

@@ -175,7 +175,6 @@ export default function LeadsLayout({ children }: { children: React.ReactNode })
                 type="text"
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder="Enter folder name"
                 className="w-full text-xs px-2 py-1 border border-[#E5E7EB] rounded focus:outline-none focus:border-[var(--primary)]"
                 autoFocus
               />

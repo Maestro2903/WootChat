@@ -301,7 +301,6 @@ function CompaniesCRMPageContent() {
                 />
                 <Input
                   id="crm-companies-search"
-                  placeholder="Search companies"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -539,7 +538,6 @@ function CompaniesCRMPageContent() {
           <form onSubmit={handleAddCompany} id="new-company-form" className="px-6 pb-0 space-y-5">
             <FormField label="Company Name" required>
               <Input
-                placeholder="Enter company name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -549,14 +547,12 @@ function CompaniesCRMPageContent() {
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Website URL">
                 <Input
-                  placeholder="https://company.com"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
                 />
               </FormField>
               <FormField label="LinkedIn Page URL">
                 <Input
-                  placeholder="https://linkedin.com/company/..."
                   value={linkedinUrl}
                   onChange={(e) => setLinkedinUrl(e.target.value)}
                 />
@@ -566,7 +562,6 @@ function CompaniesCRMPageContent() {
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Industry">
                 <Input
-                  placeholder="e.g. SaaS, Healthcare"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
                 />
@@ -591,21 +586,18 @@ function CompaniesCRMPageContent() {
               <div className="grid grid-cols-3 gap-3">
                 <FormField label="City">
                   <Input
-                    placeholder="Enter city"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                   />
                 </FormField>
                 <FormField label="State / Region">
                   <Input
-                    placeholder="Enter state"
                     value={state}
                     onChange={(e) => setState(e.target.value)}
                   />
                 </FormField>
                 <FormField label="Country">
                   <Input
-                    placeholder="Enter country"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                   />
@@ -658,7 +650,6 @@ function CompaniesCRMPageContent() {
             {moveFolderId === "new" && (
               <FormField label="New Folder Name">
                 <Input
-                  placeholder="Enter folder name"
                   value={moveNewFolderName}
                   onChange={(e) => setMoveNewFolderName(e.target.value)}
                   required
@@ -698,7 +689,6 @@ function CompaniesCRMPageContent() {
             {moveListId === "new" && (
               <FormField label="New List Name">
                 <Input
-                  placeholder="Enter list name"
                   value={moveNewListName}
                   onChange={(e) => setMoveNewListName(e.target.value)}
                   required

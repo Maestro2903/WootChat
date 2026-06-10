@@ -247,7 +247,6 @@ export default function ListsCRMPage() {
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-[#6b6b6b] uppercase">Industry Rule</label>
                 <Input
-                  placeholder="Enter industry"
                   value={industryRule}
                   onChange={(e) => setIndustryRule(e.target.value)}
                 />
@@ -312,7 +311,6 @@ export default function ListsCRMPage() {
           <form onSubmit={handleCreateList} id="create-list-form" className="px-6 pb-0 space-y-4">
             <FormField label="List Name" required>
               <Input
-                placeholder="e.g. Q3 Prospects"
                 value={newListName}
                 onChange={(e) => setNewListName(e.target.value)}
                 required

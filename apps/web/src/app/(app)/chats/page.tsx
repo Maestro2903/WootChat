@@ -641,7 +641,6 @@ function ContactSearchModal({
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" />
             <Input
               id="contact-search-input"
-              placeholder="Search name or phone…"
               value={query}
               onChange={e => setQuery(e.target.value)}
               className="pl-9 h-9 text-[13px]"
@@ -775,7 +774,6 @@ function MessageSearchPanel({
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" />
           <Input
             id="msg-search-input"
-            placeholder="Search in this chat…"
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="pl-8 h-8 text-[12px]"
@@ -2012,7 +2010,6 @@ export default function ChatsPage() {
             <input
               id="chats-search"
               type="text"
-              placeholder="Search conversations…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full h-9 pl-8 pr-3 text-[13px] rounded-xl border-none outline-none"

@@ -270,7 +270,6 @@ function MediaAttachment({
                   setUrlInput(e.target.value)
                   onUrlChange(e.target.value, mediaType)
                 }}
-                placeholder="Enter media URL"
                 className="w-full pl-7 pr-3 h-8 text-[12.5px] border border-[#E5E7EB] rounded-[5px] outline-none placeholder:text-[#D1D5DB] transition-all"
               />
             </div>
@@ -512,7 +511,6 @@ function TemplateDrawer({
               type="text"
               value={templateName}
               onChange={e => onNameChange(e.target.value)}
-              placeholder="Enter template name"
               className="w-full px-3 py-2 text-[14px] font-medium text-[#111827] bg-[#FAFAFA] border border-[#E5E7EB] rounded-[6px] outline-none focus:bg-white transition-all placeholder:text-[#9CA3AF]"
             />
           </div>
@@ -595,7 +593,6 @@ function TemplateDrawer({
                         ref={textareaRef}
                         value={messageContent}
                         onChange={e => onContentChange(e.target.value)}
-                        placeholder="Enter template message..."
                         className="w-full h-[220px] px-4 py-3 text-[14px] text-[#111827] leading-[1.7] bg-white outline-none resize-none placeholder:text-[#9CA3AF] font-sans"
                       />
                       <span className="absolute bottom-2.5 right-3 text-[10px] text-[#9CA3AF] tabular-nums font-mono pointer-events-none bg-white/80 px-1 rounded">
@@ -962,7 +959,6 @@ export default function TemplatesPage() {
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
           <Input
             id="templates-search"
-            placeholder="Search templates"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="pl-8 h-8 text-[12.5px] w-52 border-[#E5E7EB]"

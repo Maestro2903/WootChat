@@ -94,7 +94,6 @@ export default function OptOutsPage() {
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
               <Input
                 type="search"
-                placeholder="Search opt-outs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-8 h-8 text-[12.5px] border border-[#E5E7EB] bg-white"

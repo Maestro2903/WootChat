@@ -1219,7 +1219,6 @@ export default function CampaignDetail() {
                       <div className="relative w-48">
                         <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                         <Input
-                          placeholder="Search leads"
                           value={searchQuery}
                           onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                           className="pl-8 h-8 text-[12px] bg-white border-gray-200"
@@ -1534,7 +1533,6 @@ export default function CampaignDetail() {
                                 <textarea
                                   value={step.messageTemplate}
                                   onChange={(e) => handleStepChange(index, 'messageTemplate', e.target.value)}
-                                  placeholder={index === 0 ? "Enter template message..." : "Enter follow-up message..."}
                                   className="w-full h-36 p-3 text-[13px] font-mono bg-white border border-gray-200 rounded-[5px] focus:ring-2 focus:ring-[var(--primary)]/30 outline-none shadow-xs resize-y"
                                   onFocus={() => setActivePreviewStep(index)}
                                 />

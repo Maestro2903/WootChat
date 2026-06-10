@@ -94,7 +94,6 @@ export default function FoldersPage() {
             type="text"
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
-            placeholder="Enter folder name"
             className="flex-1 px-3 py-2 border border-[#E5E7EB] rounded-[8px] text-sm focus:outline-none focus:border-indigo-500 bg-white"
             autoFocus
           />

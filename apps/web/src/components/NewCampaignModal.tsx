@@ -88,7 +88,6 @@ export function NewCampaignModal({ isOpen, onClose }: { isOpen: boolean; onClose
               onChange={(e) => setName(e.target.value)}
               required
               autoComplete="off"
-              placeholder="e.g. Summer Outreach 2025"
             />
           </FormField>
         </form>

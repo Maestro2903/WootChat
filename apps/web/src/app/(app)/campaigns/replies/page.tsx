@@ -145,7 +145,6 @@ export default function RepliesPage() {
               <div className="relative w-64 shrink-0">
                 <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
                 <Input
-                  placeholder="Search leads"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   className="pl-8 h-8 text-[12.5px] bg-white border border-[#E5E7EB]"

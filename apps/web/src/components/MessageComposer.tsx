@@ -168,7 +168,6 @@ function AudioForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Audio URL</label>
         <Input
           id="audio-url-input"
-          placeholder="Audio URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           className="h-9 text-[13px]"
@@ -266,7 +265,6 @@ function MediaForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Media URL</label>
         <Input
           id="media-url-input"
-          placeholder="Image URL"
           value={url}
           onChange={e => setUrl(e.target.value)}
           className="h-9 text-[13px]"
@@ -292,7 +290,6 @@ function MediaForm({
         <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mt-1">Caption (optional)</label>
         <Input
           id="media-caption-input"
-          placeholder="Caption"
           value={caption}
           onChange={e => setCaption(e.target.value)}
           className="h-9 text-[13px]"
@@ -348,7 +345,6 @@ function PollForm({
           <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Question</label>
           <Input
             id="poll-question-input"
-            placeholder="Question"
             value={question}
             onChange={e => setQuestion(e.target.value)}
             className="h-9 text-[13px]"
@@ -362,7 +358,6 @@ function PollForm({
                 <span className="text-[11px] text-[var(--muted-foreground)] w-4 text-right flex-shrink-0">{i + 1}.</span>
                 <Input
                   id={`poll-option-${i}`}
-                  placeholder={`Option ${i + 1}`}
                   value={opt}
                   onChange={e => updateOption(i, e.target.value)}
                   className="h-8 text-[13px] flex-1"
@@ -449,9 +444,18 @@ function ButtonsForm({
     <div className="flex flex-col gap-0">
       <SectionHeader title="🔘 Button Message" onClose={onClose} />
       <div className="flex flex-col gap-2 p-4 max-h-80 overflow-y-auto">
-        <Input id="btn-title" placeholder="Message title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="btn-desc" placeholder="Message description" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="btn-footer" placeholder="Footer text" value={footer} onChange={e => setFooter(e.target.value)} className="h-9 text-[13px]" />
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Message Title</label>
+          <Input id="btn-title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Message Description</label>
+          <Input id="btn-desc" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Footer Text</label>
+          <Input id="btn-footer" value={footer} onChange={e => setFooter(e.target.value)} className="h-9 text-[13px]" />
+        </div>
         <p className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mt-1">Buttons ({buttons.length}/5)</p>
         {buttons.map((btn, i) => (
           <div key={i} className="flex items-center gap-2 p-2 bg-[var(--muted)] rounded-xl">
@@ -463,14 +467,12 @@ function ButtonsForm({
               {BUTTON_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
             <Input
-              placeholder="Button label"
               value={btn.displayText}
               onChange={e => updateButton(i, "displayText", e.target.value)}
               className="h-8 text-[12px] flex-1"
             />
             {btn.type === "url" && (
               <Input
-                placeholder="Button URL"
                 value={btn.url ?? ""}
                 onChange={e => updateButton(i, "url", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -478,7 +480,6 @@ function ButtonsForm({
             )}
             {btn.type === "call" && (
               <Input
-                placeholder="Phone number"
                 value={btn.phoneNumber ?? ""}
                 onChange={e => updateButton(i, "phoneNumber", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -486,7 +487,6 @@ function ButtonsForm({
             )}
             {btn.type === "copy" && (
               <Input
-                placeholder="Coupon code"
                 value={btn.copyCode ?? ""}
                 onChange={e => updateButton(i, "copyCode", e.target.value)}
                 className="h-8 text-[12px] flex-1"
@@ -569,15 +569,26 @@ function ListForm({
     <div className="flex flex-col gap-0">
       <SectionHeader title="📋 List Message" onClose={onClose} />
       <div className="flex flex-col gap-2 p-4 max-h-80 overflow-y-auto">
-        <Input id="list-title" placeholder="List title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="list-desc" placeholder="Description" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="list-btn" placeholder="Button label" value={buttonText} onChange={e => setButtonText(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="list-footer" placeholder="Footer text" value={footerText} onChange={e => setFooterText(e.target.value)} className="h-9 text-[13px]" />
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">List Title</label>
+          <Input id="list-title" value={title} onChange={e => setTitle(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Description</label>
+          <Input id="list-desc" value={description} onChange={e => setDesc(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Button Label</label>
+          <Input id="list-btn" value={buttonText} onChange={e => setButtonText(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Footer Text</label>
+          <Input id="list-footer" value={footerText} onChange={e => setFooterText(e.target.value)} className="h-9 text-[13px]" />
+        </div>
 
         {sections.map((section, si) => (
           <div key={si} className="border border-[var(--border)] rounded-xl p-2.5 space-y-1.5">
             <Input
-              placeholder={`Section ${si + 1} title`}
               value={section.title}
               onChange={e => setSections(prev => prev.map((s, i) => i !== si ? s : { ...s, title: e.target.value }))}
               className="h-8 text-[12px] font-medium"
@@ -586,13 +597,11 @@ function ListForm({
               <div key={ri} className="flex items-center gap-1.5 pl-2">
                 <div className="flex-1 space-y-1">
                   <Input
-                    placeholder="Row title"
                     value={row.title}
                     onChange={e => updateRow(si, ri, "title", e.target.value)}
                     className="h-7 text-[12px]"
                   />
                   <Input
-                    placeholder="Row description"
                     value={row.description ?? ""}
                     onChange={e => updateRow(si, ri, "description", e.target.value)}
                     className="h-7 text-[11px]"
@@ -661,15 +670,21 @@ function LocationForm({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Latitude *</label>
-            <Input id="loc-lat" placeholder="Enter latitude" value={lat} onChange={e => setLat(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="loc-lat" value={lat} onChange={e => setLat(e.target.value)} className="h-9 text-[13px]" />
           </div>
           <div>
             <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Longitude *</label>
-            <Input id="loc-lng" placeholder="Enter longitude" value={lng} onChange={e => setLng(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="loc-lng" value={lng} onChange={e => setLng(e.target.value)} className="h-9 text-[13px]" />
           </div>
         </div>
-        <Input id="loc-name" placeholder="Place name" value={name} onChange={e => setName(e.target.value)} className="h-9 text-[13px]" />
-        <Input id="loc-addr" placeholder="Address" value={address} onChange={e => setAddr(e.target.value)} className="h-9 text-[13px]" />
+        <div>
+          <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Place Name</label>
+          <Input id="loc-name" value={name} onChange={e => setName(e.target.value)} className="h-9 text-[13px]" />
+        </div>
+        <div>
+          <label className="text-[11px] text-[var(--muted-foreground)] font-semibold block mb-1">Address</label>
+          <Input id="loc-addr" value={address} onChange={e => setAddr(e.target.value)} className="h-9 text-[13px]" />
+        </div>
         {mapsUrl && (
           <a
             href={mapsUrl}
@@ -736,10 +751,22 @@ function ContactForm({
                 </button>
               )}
             </div>
-            <Input id={`ct-name-${i}`} placeholder="Full name" value={c.fullName} onChange={e => update(i, "fullName", e.target.value)} className="h-8 text-[12px]" />
-            <Input id={`ct-phone-${i}`} placeholder="Phone number" value={c.phoneNumber} onChange={e => update(i, "phoneNumber", e.target.value)} className="h-8 text-[12px]" />
-            <Input id={`ct-org-${i}`} placeholder="Organization" value={c.organization ?? ""} onChange={e => update(i, "organization", e.target.value)} className="h-8 text-[12px]" />
-            <Input id={`ct-email-${i}`} placeholder="Email" value={c.email ?? ""} onChange={e => update(i, "email", e.target.value)} className="h-8 text-[12px]" />
+            <div>
+              <label className="text-[10px] text-[var(--muted-foreground)] font-semibold block mb-0.5">Full Name</label>
+              <Input id={`ct-name-${i}`} value={c.fullName} onChange={e => update(i, "fullName", e.target.value)} className="h-8 text-[12px]" />
+            </div>
+            <div>
+              <label className="text-[10px] text-[var(--muted-foreground)] font-semibold block mb-0.5">Phone Number</label>
+              <Input id={`ct-phone-${i}`} value={c.phoneNumber} onChange={e => update(i, "phoneNumber", e.target.value)} className="h-8 text-[12px]" />
+            </div>
+            <div>
+              <label className="text-[10px] text-[var(--muted-foreground)] font-semibold block mb-0.5">Organization</label>
+              <Input id={`ct-org-${i}`} value={c.organization ?? ""} onChange={e => update(i, "organization", e.target.value)} className="h-8 text-[12px]" />
+            </div>
+            <div>
+              <label className="text-[10px] text-[var(--muted-foreground)] font-semibold block mb-0.5">Email</label>
+              <Input id={`ct-email-${i}`} value={c.email ?? ""} onChange={e => update(i, "email", e.target.value)} className="h-8 text-[12px]" />
+            </div>
           </div>
         ))}
         {contacts.length < 5 && (
@@ -807,14 +834,16 @@ function StickerForm({
     <div className="flex flex-col gap-0">
       <SectionHeader title="🙂 Send Sticker" onClose={onClose} />
       <div className="flex flex-col gap-2 p-4">
-        <Input
-          id="sticker-url"
-          placeholder="Sticker URL"
-          value={url}
-          onChange={e => setUrl(e.target.value)}
-          disabled={!!file || busy}
-          className="h-9 text-[13px]"
-        />
+        <div>
+          <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide block mb-1">Sticker URL</label>
+          <Input
+            id="sticker-url"
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+            disabled={!!file || busy}
+            className="h-9 text-[13px]"
+          />
+        </div>
         <p className="text-[11px] text-center text-[var(--muted-foreground)]">— or —</p>
         <button
           onClick={() => fileRef.current?.click()}
@@ -898,13 +927,12 @@ function StatusForm({
           {type === "text" ? (
             <textarea
               id="status-content"
-              placeholder="Status text"
               value={content}
               onChange={e => setContent(e.target.value)}
               className="w-full h-20 px-3 py-2 text-[13px] border border-[var(--border)] rounded-xl resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             />
           ) : (
-            <Input id="status-url" placeholder="Media URL" value={content} onChange={e => setContent(e.target.value)} className="h-9 text-[13px]" />
+            <Input id="status-url" value={content} onChange={e => setContent(e.target.value)} className="h-9 text-[13px]" />
           )}
         </div>
         {type === "text" && (
@@ -1103,7 +1131,7 @@ export function MessageComposer({
         <textarea
           ref={textareaRef}
           id="chat-composer"
-          placeholder={mode !== "text" ? `Use the ${MODES.find(m => m.mode === mode)?.label} form above…` : "Message"}
+          placeholder={mode === "text" ? "Message" : ""}
           value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => {

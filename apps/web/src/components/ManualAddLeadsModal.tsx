@@ -227,7 +227,6 @@ export function ManualAddLeadsModal({
                 <textarea
                   value={bulkText}
                   onChange={e => { setBulkText(e.target.value); setError(""); }}
-                  placeholder="Enter phone numbers (one per line)"
                   className="w-full h-44 p-3 text-xs font-mono bg-white border border-gray-300 rounded-md outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15 shadow-2xs resize-y"
                   autoFocus
                 />

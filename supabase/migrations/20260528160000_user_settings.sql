@@ -53,7 +53,7 @@ CREATE POLICY "clerk: delete own user_settings" ON public.user_settings
 
 -- Trigger for updated_at
 CREATE OR REPLACE FUNCTION public.set_current_timestamp_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER SET search_path = '' AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
